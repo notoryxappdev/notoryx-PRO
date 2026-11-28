@@ -62,6 +62,9 @@
   "cliDestructiveTitle": "Destructive command",
   "cliDestructiveBody": "'{command}' may erase data or change the radio's identity. Run it anyway?",
   "cliRunAnyway": "Run anyway",
+
+  "radioPreset": "Preset: {name}",
+  "radioFrequency": "{freq} MHz",
   "composerHint": "Повідомлення",
   "composerSend": "Надіслати",
   "composerBytes": "{used}/{max}",

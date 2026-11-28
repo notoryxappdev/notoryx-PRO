@@ -80,6 +80,11 @@
   "@fwUpdateCurrentVersion": {
     "placeholders": {
       "version": {
+
+  "radioPreset": "Preset: {name}",
+  "@radioPreset": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -102,6 +107,15 @@
     }
   },
   "cliRunAnyway": "Run anyway",
+
+  "radioFrequency": "{freq} MHz",
+  "@radioFrequency": {
+    "placeholders": {
+      "freq": {
+        "type": "String"
+      }
+    }
+  },
   "composerHint": "Message",
   "composerSend": "Send",
   "composerBytes": "{used}/{max}",

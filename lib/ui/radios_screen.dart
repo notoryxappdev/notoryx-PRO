@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
 import '../app/radio_connection.dart';
+import '../app/regional_presets.dart';
+import '../l10n/app_localizations.dart';
 import '../app/radio_target.dart';
 import '../meshcore/firmware.dart';
 import '../meshtastic/firmware.dart';
@@ -202,6 +204,8 @@ class _ConnectionCard extends StatelessWidget {
             Text(statusText(context, c)),
             if (radio != null && radio.firmware.isNotEmpty)
               Text(l.radioFirmware(radio.firmware)),
+            if (c is MeshCoreConnection)
+              _PresetLabel(connection: c, l: l),
             if (c is MeshtasticConnection &&
                 c.regionUnset &&
                 phase == SupervisorPhase.connected)
@@ -597,6 +601,28 @@ class _UsbSectionState extends State<_UsbSection> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Shows the matched preset name, or the raw frequency if none matches.
+class _PresetLabel extends StatelessWidget {
+  const _PresetLabel({required this.connection, required this.l});
+  final MeshCoreConnection connection;
+  final AppLocalizations l;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = connection.settings;
+    if (s == null) return const SizedBox.shrink();
+    final preset = [
+      ...MeshCorePresets.suggested,
+      ...MeshCorePresets.local,
+    ].where((p) => p.matches(s.frequencyMHz, s.bandwidthKHz, s.spreadingFactor, s.codingRate)).firstOrNull;
+    return Text(
+      preset != null
+          ? l.radioPreset(preset.name)
+          : l.radioFrequency(s.frequencyMHz.toStringAsFixed(3)),
     );
   }
 }
