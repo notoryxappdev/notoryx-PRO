@@ -84,6 +84,14 @@
       }
     }
   },
+  "radioPreset": "Preset: {name}",
+  "@radioPreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "fwUpdateNoVersion": "unknown",
   "fwUpdateHint": "Use NOTORYX Forge to flash new firmware over Bluetooth.",
   "fwUpdateOpenForge": "Open Forge",
@@ -102,6 +110,14 @@
     }
   },
   "cliRunAnyway": "Run anyway",
+  "radioFrequency": "{freq} MHz",
+  "@radioFrequency": {
+    "placeholders": {
+      "freq": {
+        "type": "String"
+      }
+    }
+  },
   "composerHint": "Message",
   "composerSend": "Send",
   "composerBytes": "{used}/{max}",
