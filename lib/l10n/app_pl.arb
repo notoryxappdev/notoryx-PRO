@@ -1298,6 +1298,7 @@
   "staleAfterTitle": "Oznaczaj węzły jako nieaktualne po",
   "staleOff": "Wył.",
   "mapAllRoutes": "All relay paths",
+  "mapHopBadges": "Hop badges",
   "mapRangeRings": "Pierścienie zasięgu",
   "mapRingsNoPosition": "Twoja pozycja nie jest jeszcze znana, więc nie można narysować pierścieni zasięgu.",
   "ignoreNode": "Ignoruj",

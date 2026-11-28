@@ -1298,6 +1298,7 @@
   "staleAfterTitle": "Позначати вузли застарілими через",
   "staleOff": "Вимк.",
   "mapAllRoutes": "All relay paths",
+  "mapHopBadges": "Hop badges",
   "mapRangeRings": "Кільця дальності",
   "mapRingsNoPosition": "Ваша позиція ще невідома, тож кільця дальності не можна показати.",
   "ignoreNode": "Ігнорувати",
