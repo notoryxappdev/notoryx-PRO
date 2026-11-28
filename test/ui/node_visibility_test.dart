@@ -137,6 +137,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('inbox-menu')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('menu-stale-after')));
     await tester.tap(find.byKey(const Key('menu-stale-after')));
     await tester.pumpAndSettle();
     await settle(tester);
