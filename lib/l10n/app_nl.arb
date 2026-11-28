@@ -432,6 +432,8 @@
   "muteAlways": "Dempen tot ik het opheef",
   "mutedLabel": "Gedempt",
   "markRead": "Markeren als gelezen",
+  "clearRead": "Clear read conversations",
+  "clearReadConfirm": "Remove messages from all conversations you have already read? This can't be undone.",
   "markAllRead": "Alles markeren als gelezen",
   "scanContact": "Scan contact code",
   "scanContactNotACard": "Not a contact code.",

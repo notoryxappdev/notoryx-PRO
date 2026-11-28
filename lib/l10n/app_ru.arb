@@ -432,6 +432,8 @@
   "muteAlways": "Без звука, пока не включу",
   "mutedLabel": "Без звука",
   "markRead": "Отметить прочитанным",
+  "clearRead": "Clear read conversations",
+  "clearReadConfirm": "Remove messages from all conversations you have already read? This can't be undone.",
   "markAllRead": "Отметить всё прочитанным",
   "scanContact": "Scan contact code",
   "scanContactNotACard": "Not a contact code.",

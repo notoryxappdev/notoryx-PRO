@@ -432,6 +432,8 @@
   "muteAlways": "Sourdine jusqu'à réactivation",
   "mutedLabel": "En sourdine",
   "markRead": "Marquer comme lu",
+  "clearRead": "Clear read conversations",
+  "clearReadConfirm": "Remove messages from all conversations you have already read? This can't be undone.",
   "markAllRead": "Tout marquer comme lu",
   "scanContact": "Scan contact code",
   "scanContactNotACard": "Not a contact code.",
