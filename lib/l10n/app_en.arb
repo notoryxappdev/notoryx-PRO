@@ -80,7 +80,10 @@
   "@fwUpdateCurrentVersion": {
     "placeholders": {
       "version": {
-
+        "type": "String"
+      }
+    }
+  },
   "radioPreset": "Preset: {name}",
   "@radioPreset": {
     "placeholders": {
@@ -107,7 +110,6 @@
     }
   },
   "cliRunAnyway": "Run anyway",
-
   "radioFrequency": "{freq} MHz",
   "@radioFrequency": {
     "placeholders": {
