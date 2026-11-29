@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Dela täckningskarta",
   "privacyCoverageOn": "På: kartlagda hexagoner laddas upp till NOTORYX täckningskarta. Ändra under Täckningskarta.",
   "privacyCoverageOff": "Av: täckningsmätningar stannar på telefonen.",
+  "privacyStats": "Dela nätverksstatistik",
+  "privacyStatsDetail": "När det är på räknar appen ihop vad dina radioapparater hör och skickar en kort sammanfattning till meshmayhem.org var 5:e minut för nätverkets livesiffror: antal paket, bästa signal, flest hopp och korta, förvrängda nod-ID:n. Aldrig meddelanden, namn eller platser. Sajten ser din IP-adress. Av: inget räknas eller skickas.",
   "privacyFeeds": "MQTT-flöden",
   "privacyFeedsDetail": "Telefonen ansluter till internetmäklarna du lagt till, bara för att lyssna. Inget från dina radioapparater skickas. Ändra under Radio → MQTT-flöden.",
   "privacyBridge": "Meshbrygga",

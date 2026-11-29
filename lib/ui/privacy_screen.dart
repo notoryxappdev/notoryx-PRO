@@ -11,6 +11,7 @@ import 'list_insets.dart';
 class PrivacyFacts {
   const PrivacyFacts({
     this.coverageSharing = false,
+    this.statsSharing = false,
     this.feeds = 0,
     this.bridges = 0,
     this.moderation = false,
@@ -20,6 +21,9 @@ class PrivacyFacts {
   });
 
   final bool coverageSharing;
+
+  /// Packet counts go to the live network numbers on meshmayhem.org.
+  final bool statsSharing;
 
   /// MQTT feeds set up.
   final int feeds;
@@ -36,8 +40,9 @@ class PrivacyFacts {
 
 /// One page that says what can leave this phone, and whether it's on.
 ///
-/// Read-only: each row names where to change it. Everything is worked out
-/// from the app's own state, so the page can't drift from what the app
+/// Each row names where to change it, apart from network stats sharing,
+/// which has no page of its own and is switched here. Everything is worked
+/// out from the app's own state, so the page can't drift from what the app
 /// actually does.
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key, required this.app, this.vault});
@@ -51,6 +56,7 @@ class PrivacyScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       app.coverage,
+      app.networkStats,
       app.feeds,
       app.bridge,
       app.sentinel,
@@ -61,6 +67,7 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, lockSnap) => PrivacyView(
         PrivacyFacts(
           coverageSharing: app.coverage.sharing,
+          statsSharing: app.networkStats.enabled,
           feeds: app.feeds.feeds.length,
           bridges: app.bridge.links.length,
           moderation: app.sentinel.enabled,
@@ -68,6 +75,10 @@ class PrivacyScreen extends StatelessWidget {
           encrypted: vault?.encrypted,
           appLock: LockSettings.decode(lockSnap.data).on,
         ),
+        // The demo's radios are made up, so it can't be switched on there.
+        onShareStats: app.networkStats.allowed
+            ? app.networkStats.setEnabled
+            : null,
       ),
     ),
   );
@@ -75,9 +86,12 @@ class PrivacyScreen extends StatelessWidget {
 
 /// The privacy page for given [facts].
 class PrivacyView extends StatelessWidget {
-  const PrivacyView(this.facts, {super.key});
+  const PrivacyView(this.facts, {super.key, this.onShareStats});
 
   final PrivacyFacts facts;
+
+  /// Turns network stats sharing on or off; null where it can't be changed.
+  final ValueChanged<bool>? onShareStats;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +114,15 @@ class PrivacyView extends StatelessWidget {
             detail: facts.coverageSharing
                 ? l.privacyCoverageOn
                 : l.privacyCoverageOff,
+          ),
+          SwitchListTile(
+            key: const Key('privacy-stats'),
+            secondary: const Icon(Icons.query_stats),
+            title: Text(l.privacyStats),
+            subtitle: Text(l.privacyStatsDetail),
+            isThreeLine: true,
+            value: facts.statsSharing,
+            onChanged: onShareStats,
           ),
           _Row(
             key: const Key('privacy-feeds'),

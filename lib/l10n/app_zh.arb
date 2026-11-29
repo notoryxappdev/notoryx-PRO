@@ -1042,6 +1042,8 @@
   "privacyCoverage": "共享覆盖地图",
   "privacyCoverageOn": "开启：记录的六边形会上传到 NOTORYX 覆盖地图。在“覆盖地图”中更改。",
   "privacyCoverageOff": "关闭：覆盖记录留在这部手机上。",
+  "privacyStats": "分享网络统计",
+  "privacyStatsDetail": "开启后，应用会汇总你的电台收到的内容，每 5 分钟向 meshmayhem.org 发送一份简短摘要，用于实时网络数据：数据包数量、最佳信号、最多跳数和经过打乱的短节点 ID。绝不发送消息、名称或位置。网站能看到你的 IP 地址。关闭：不统计也不发送任何内容。",
   "privacyFeeds": "MQTT 订阅",
   "privacyFeedsDetail": "这部手机只为收听而连接你添加的互联网代理。不会从你的电台发送任何内容。在“电台 → MQTT 订阅”中更改。",
   "privacyBridge": "网状网络桥接",

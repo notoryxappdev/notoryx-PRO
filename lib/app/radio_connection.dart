@@ -1349,9 +1349,14 @@ class MeshtasticConnection extends RadioConnection {
     await store.upsertNode(mapper.update(existing, u));
   }
 
+  /// Told about every mesh packet the radio passes on, for the opt-in
+  /// network stats.
+  void Function(MeshPacket packet)? onHeard;
+
   void _onEvent(FromRadio e) {
     if (e is! PacketFromRadio) return;
     final p = e.packet;
+    onHeard?.call(p);
     final data = p.decoded;
     final me = session.myNodeNum;
     if (data != null && data.portnum == PortNum.telemetry) {

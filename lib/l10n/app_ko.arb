@@ -1042,6 +1042,8 @@
   "privacyCoverage": "커버리지 지도 공유",
   "privacyCoverageOn": "켜짐: 기록한 육각형이 NOTORYX 커버리지 지도에 올라가요. 커버리지 지도에서 바꿀 수 있어요.",
   "privacyCoverageOff": "꺼짐: 커버리지 기록은 이 휴대폰에 남아요.",
+  "privacyStats": "네트워크 통계 공유",
+  "privacyStatsDetail": "켜져 있으면 무전기가 들은 것을 앱이 합산해 실시간 네트워크 수치를 위해 5분마다 작은 요약을 meshmayhem.org로 보내요. 패킷 수, 가장 좋은 신호, 최대 홉 수, 짧게 뒤섞은 노드 ID만 보내요. 메시지, 이름, 위치는 절대 보내지 않아요. 사이트에는 IP 주소가 보여요. 꺼짐: 아무것도 세거나 보내지 않아요.",
   "privacyFeeds": "MQTT 피드",
   "privacyFeedsDetail": "추가한 인터넷 브로커에 듣기만 하려고 연결해요. 무전기에서는 아무것도 보내지 않아요. 무전기 → MQTT 피드에서 바꿔요.",
   "privacyBridge": "메시 브리지",

@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Dekkingskaart delen",
   "privacyCoverageOn": "Aan: gekarteerde zeshoeken worden geüpload naar de NOTORYX-dekkingskaart. Wijzigen bij Dekkingskaart.",
   "privacyCoverageOff": "Uit: dekkingsmetingen blijven op deze telefoon.",
+  "privacyStats": "Netwerkstatistieken delen",
+  "privacyStatsDetail": "Als dit aan staat, telt de app op wat je radio's horen en stuurt elke 5 minuten een korte samenvatting naar meshmayhem.org voor de live netwerkcijfers: aantal pakketten, beste signaal, meeste hops en korte, onherkenbaar gemaakte node-ID's. Nooit berichten, namen of locaties. De site ziet je IP-adres. Uit: er wordt niets geteld of verzonden.",
   "privacyFeeds": "MQTT-feeds",
   "privacyFeedsDetail": "Deze telefoon verbindt met de internetbrokers die je hebt toegevoegd, alleen om mee te luisteren. Er wordt niets van je radio's verzonden. Wijzigen bij Radio's → MQTT-feeds.",
   "privacyBridge": "Meshbrug",

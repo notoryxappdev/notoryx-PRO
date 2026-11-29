@@ -32,6 +32,9 @@ class DemoLinks extends LinkFactory {
   final Random? random;
 
   @override
+  bool get pretend => true;
+
+  @override
   RadioLink create(RadioTarget target, {ConnectionLog? log}) =>
       switch (target.protocol) {
         RadioProtocol.meshcore => DemoMeshCoreLink(

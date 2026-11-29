@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Deljenje zemljevida pokritosti",
   "privacyCoverageOn": "Vklopljeno: kartirani šestkotniki se naložijo na zemljevid pokritosti NOTORYX. Spremeni v Zemljevidu pokritosti.",
   "privacyCoverageOff": "Izklopljeno: meritve pokritosti ostanejo na telefonu.",
+  "privacyStats": "Deli statistiko omrežja",
+  "privacyStatsDetail": "Ko je vklopljeno, aplikacija sešteje, kar slišijo tvoji radii, in vsakih 5 minut pošlje kratek povzetek na meshmayhem.org za žive številke omrežja: število paketov, najboljši signal, največ skokov in kratke, zakrite ID-je vozlišč. Nikoli sporočil, imen ali lokacij. Stran vidi tvoj naslov IP. Izklopljeno: nič se ne šteje in ne pošilja.",
   "privacyFeeds": "MQTT viri",
   "privacyFeedsDetail": "Telefon se poveže z internetnimi posredniki, ki si jih dodal, samo za poslušanje. Iz tvojih radijskih postaj se nič ne pošlje. Spremeni v Radii → MQTT viri.",
   "privacyBridge": "Most omrežij",

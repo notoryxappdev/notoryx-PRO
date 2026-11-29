@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Compartilhar mapa de cobertura",
   "privacyCoverageOn": "Ligado: os hexágonos mapeados são enviados ao mapa de cobertura NOTORYX. Mude em Mapa de cobertura.",
   "privacyCoverageOff": "Desligado: as leituras de cobertura ficam neste celular.",
+  "privacyStats": "Compartilhar estatísticas da rede",
+  "privacyStatsDetail": "Quando ligado, o app soma o que seus rádios ouvem e envia um pequeno resumo para meshmayhem.org a cada 5 minutos para os números da rede ao vivo: quantidade de pacotes, melhor sinal, maior número de saltos e IDs de nó curtos e embaralhados. Nunca mensagens, nomes ou localizações. O site vê seu endereço IP. Desligado: nada é contado nem enviado.",
   "privacyFeeds": "Feeds MQTT",
   "privacyFeedsDetail": "Este celular se conecta aos brokers da internet que você adicionou, só para ouvir. Nada dos seus rádios é enviado. Mude em Rádios → Feeds MQTT.",
   "privacyBridge": "Ponte de malha",
