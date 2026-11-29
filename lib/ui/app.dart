@@ -246,6 +246,7 @@ class _HomeShellState extends State<HomeShell> {
     widget.app.automations.start();
     unawaited(widget.app.sentinel.start());
     unawaited(widget.app.coverage.start());
+    unawaited(widget.app.networkStats.start());
     widget.app.geofences?.start();
     _bgPref = widget.app.store.watchPreference(AlertPrefs.background).listen((
       v,

@@ -23,6 +23,7 @@ import 'message_scheduler.dart';
 import 'sentinel.dart';
 import 'timeline.dart';
 import 'mqtt_feed.dart';
+import 'network_stats_sharing.dart';
 import 'radio_connection.dart';
 import 'radio_target.dart';
 import 'retry_policy.dart';
@@ -39,6 +40,7 @@ class AppController extends ChangeNotifier {
     this.retryDelays,
     this.retries = const RetryPolicy(),
     Notifier? notifier,
+    this.statsSender,
   }) : log = log ?? ConnectionLog(),
        alerts = notifier == null
            ? null
@@ -61,6 +63,10 @@ class AppController extends ChangeNotifier {
   final LinkFactory links;
   final ConnectionLog log;
   final List<Duration>? retryDelays;
+
+  /// Posts a network stats summary; tests replace it so nothing reaches
+  /// the real site.
+  final StatsSender? statsSender;
 
   /// Delivery retry settings for every connection.
   final RetryPolicy retries;
@@ -125,8 +131,32 @@ class AppController extends ChangeNotifier {
     );
     c.addListener(notifyListeners);
     if (c is MeshCoreConnection) {
-      c.onHeard = (snr, rssi, raw) =>
-          coverage.heard(snr: snr, rssi: rssi, raw: raw);
+      c.onHeard = (snr, rssi, raw) {
+        coverage.heard(snr: snr, rssi: rssi, raw: raw);
+        if (networkStats.enabled) {
+          networkStats.heardMeshCore(
+            raw,
+            snr: snr,
+            ownKeys: [
+              for (final other in _connections.values)
+                if (other is MeshCoreConnection) ?other.radio?.self.native,
+            ],
+          );
+        }
+      };
+    } else if (c is MeshtasticConnection) {
+      c.onHeard = (packet) {
+        // Until this radio's own number is known its own packets can't be
+        // told apart, so nothing is counted.
+        if (!networkStats.enabled || c.myNodeNum == null) return;
+        networkStats.heardMeshtastic(
+          packet,
+          ownNodes: {
+            for (final other in _connections.values)
+              if (other is MeshtasticConnection) ?other.myNodeNum,
+          },
+        );
+      };
     }
     _connections[target.address] = c;
     notifyListeners();
@@ -204,6 +234,15 @@ class AppController extends ChangeNotifier {
     read: store.preference,
     write: store.setPreference,
     sources: PhoneCoverageSources(store),
+  );
+
+  /// Opt-in sharing of packet counts for the live network numbers on
+  /// meshmayhem.org (off until the user turns it on; never for the demo).
+  late final networkStats = NetworkStatsSharing(
+    read: store.preference,
+    write: store.setPreference,
+    allowed: !links.pretend,
+    send: statsSender,
   );
 
   Future<bool> _sendScheduled(Conversation c, String text) async {
@@ -341,6 +380,7 @@ class AppController extends ChangeNotifier {
     }
     sentinel.dispose();
     coverage.dispose();
+    networkStats.dispose();
     follow.dispose();
     telemetryAlerts.dispose();
     hopNaming.dispose();

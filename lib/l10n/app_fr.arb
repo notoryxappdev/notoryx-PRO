@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Partage de la carte de couverture",
   "privacyCoverageOn": "Activé : les hexagones cartographiés sont envoyés à la carte de couverture NOTORYX. À modifier dans Carte de couverture.",
   "privacyCoverageOff": "Désactivé : les relevés de couverture restent sur ce téléphone.",
+  "privacyStats": "Partager les statistiques du réseau",
+  "privacyStatsDetail": "Si activé, l'appli additionne ce que vos radios entendent et envoie un petit résumé à meshmayhem.org toutes les 5 minutes pour les chiffres du réseau en direct : nombre de paquets, meilleur signal, plus grand nombre de sauts et identifiants de nœud courts et brouillés. Jamais de messages, de noms ni de positions. Le site voit votre adresse IP. Désactivé : rien n'est compté ni envoyé.",
   "privacyFeeds": "Flux MQTT",
   "privacyFeedsDetail": "Ce téléphone se connecte aux brokers internet que vous avez ajoutés, en écoute seulement. Rien n'est envoyé depuis vos radios. À modifier dans Radios → Flux MQTT.",
   "privacyBridge": "Pont de maillage",

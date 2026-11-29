@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Udostępnianie mapy zasięgu",
   "privacyCoverageOn": "Włączone: zmapowane sześciokąty trafiają na mapę zasięgu NOTORYX. Zmień w Mapie zasięgu.",
   "privacyCoverageOff": "Wyłączone: pomiary zasięgu zostają na tym telefonie.",
+  "privacyStats": "Udostępniaj statystyki sieci",
+  "privacyStatsDetail": "Gdy włączone, aplikacja sumuje to, co słyszą twoje radia, i co 5 minut wysyła krótkie podsumowanie do meshmayhem.org na potrzeby bieżących liczb sieci: liczba pakietów, najlepszy sygnał, najwięcej skoków i krótkie, zamaskowane identyfikatory węzłów. Nigdy wiadomości, nazw ani lokalizacji. Strona widzi twój adres IP. Wyłączone: nic nie jest liczone ani wysyłane.",
   "privacyFeeds": "Kanały MQTT",
   "privacyFeedsDetail": "Telefon łączy się z dodanymi brokerami w internecie tylko po to, by słuchać. Nic z twoich radiostacji nie jest wysyłane. Zmień w Radia → Kanały MQTT.",
   "privacyBridge": "Most sieci",

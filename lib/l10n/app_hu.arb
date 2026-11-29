@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Lefedettségi térkép megosztása",
   "privacyCoverageOn": "Be: a feltérképezett hatszögek felkerülnek a NOTORYX lefedettségi térképre. Módosítás: Lefedettségi térkép.",
   "privacyCoverageOff": "Ki: a lefedettségi mérések a telefonon maradnak.",
+  "privacyStats": "Hálózati statisztika megosztása",
+  "privacyStatsDetail": "Bekapcsolva az alkalmazás összesíti, amit a rádióid hallanak, és 5 percenként rövid összefoglalót küld a meshmayhem.org címre az élő hálózati számokhoz: csomagok száma, legjobb jel, legtöbb ugrás és rövid, összekevert csomópont-azonosítók. Üzeneteket, neveket és helyadatokat soha. Az oldal látja az IP-címedet. Ki: semmit sem számol és nem küld.",
   "privacyFeeds": "MQTT csatornák",
   "privacyFeedsDetail": "A telefon csak hallgatásra csatlakozik a hozzáadott internetes brókerekhez. A rádióidról semmi nem megy ki. Módosítás: Rádiók → MQTT csatornák.",
   "privacyBridge": "Mesh híd",

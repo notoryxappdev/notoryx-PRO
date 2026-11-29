@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Abdeckungskarte teilen",
   "privacyCoverageOn": "An: kartierte Sechsecke werden zur NOTORYX-Abdeckungskarte hochgeladen. Ändern unter Abdeckungskarte.",
   "privacyCoverageOff": "Aus: Abdeckungsdaten bleiben auf diesem Handy.",
+  "privacyStats": "Netzstatistik teilen",
+  "privacyStatsDetail": "Wenn an, zählt die App zusammen, was deine Funkgeräte hören, und sendet alle 5 Minuten eine kleine Zusammenfassung an meshmayhem.org für die Live-Netzzahlen: Anzahl der Pakete, bestes Signal, meiste Hops und kurze, unkenntlich gemachte Knoten-IDs. Nie Nachrichten, Namen oder Standorte. Die Website sieht deine IP-Adresse. Aus: Es wird nichts gezählt oder gesendet.",
   "privacyFeeds": "MQTT-Feeds",
   "privacyFeedsDetail": "Dieses Handy verbindet sich mit den Internet-Brokern, die du hinzugefügt hast, nur zum Mitlesen. Von deinen Funkgeräten wird nichts gesendet. Ändern unter Funkgeräte → MQTT-Feeds.",
   "privacyBridge": "Mesh-Brücke",

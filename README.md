@@ -178,7 +178,7 @@ PNGs land in `build/screenshots/` (`readme/` for the extra README shots, `<size>
 
 ## Privacy
 
-The app has no accounts and no advertising, analytics or crash-reporting SDK. Its developer receives data only if you turn on Community moderation and send a report or appeal. See [docs/PRIVACY.md](docs/PRIVACY.md) and the [privacy policy](https://meshmayhem.org/privacy/notoryx-pro/).
+The app has no accounts, no advertising or crash-reporting SDK and no analytics about how you use it. Its developer receives data only if you turn on Community moderation and send a report or appeal, or turn on Share network stats (off by default: packet counts for the live network numbers on meshmayhem.org, never messages, names or locations). See [docs/PRIVACY.md](docs/PRIVACY.md) and the [privacy policy](https://meshmayhem.org/privacy/notoryx-pro/).
 
 ## License
 

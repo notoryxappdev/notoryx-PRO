@@ -1042,6 +1042,8 @@
   "privacyCoverage": "Zdieľanie mapy pokrytia",
   "privacyCoverageOn": "Zapnuté: zmapované šesťuholníky sa nahrávajú na mapu pokrytia NOTORYX. Zmeníš v Mape pokrytia.",
   "privacyCoverageOff": "Vypnuté: merania pokrytia zostávajú v telefóne.",
+  "privacyStats": "Zdieľať štatistiky siete",
+  "privacyStatsDetail": "Keď je zapnuté, aplikácia sčíta, čo počujú tvoje rádiá, a každých 5 minút pošle krátke zhrnutie na meshmayhem.org pre živé čísla siete: počet paketov, najlepší signál, najviac skokov a krátke, zamaskované ID uzlov. Nikdy správy, mená ani polohy. Stránka vidí tvoju IP adresu. Vypnuté: nič sa nepočíta ani neposiela.",
   "privacyFeeds": "MQTT kanály",
   "privacyFeedsDetail": "Telefón sa pripája k internetovým brokerom, ktoré si pridal, len na počúvanie. Z tvojich rádií sa nič neposiela. Zmeníš v Rádiá → MQTT kanály.",
   "privacyBridge": "Mesh most",
