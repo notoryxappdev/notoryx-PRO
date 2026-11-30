@@ -9,7 +9,9 @@ import 'package:notoryx_pro/ui/nodes_screen.dart';
 import 'screens_test.dart' show settle, tearDownApp;
 
 void main() {
-  testWidgets('nodes list retains all 510 contacts and scrolls', (tester) async {
+  testWidgets('nodes list retains all 510 contacts and scrolls', (
+    tester,
+  ) async {
     final app = AppController(store: MeshStore.memory());
     final radio = RadioId.meshcore('aa' * 32);
     final now = DateTime.now();
