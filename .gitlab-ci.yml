@@ -24,6 +24,7 @@ variables:
 .flutter_base: &flutter_base
   image: ghcr.io/cirruslabs/flutter:stable
   before_script:
+    - git config --global --add safe.directory '*'
     - |
       if [ ! -f ".flutter-sdk/bin/flutter" ]; then
         echo "--- Installing Flutter ${FLUTTER_VERSION} ---"
