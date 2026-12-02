@@ -38,6 +38,12 @@ variables:
     - export PATH="$CI_PROJECT_DIR/.flutter-sdk/bin:$PATH"
     - flutter --version
     - java -version 2>&1 || (apt-get update -qq && apt-get install -y -qq openjdk-17-jdk)
+    - |
+      PDIR="${ANDROID_SDK_ROOT:-/opt/android-sdk-linux}/platforms"
+      if [ ! -d "$PDIR/android-37" ] && [ -d "$PDIR/android-37.0" ]; then
+        ln -s "$PDIR/android-37.0" "$PDIR/android-37" 2>/dev/null || true
+        echo "Linked android-37.0 -> android-37"
+      fi
   cache:
     key: "flutter-$FLUTTER_VERSION-$CI_PROJECT_PATH_SLUG"
     paths:
@@ -80,7 +86,7 @@ android-release:
   <<: *flutter_base
   stage: build
   rules:
-    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'
     - if: '$CI_PIPELINE_SOURCE == "web"'
       when: manual
   script:
@@ -98,6 +104,10 @@ android-release:
         "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
         "keyAlias=$ANDROID_KEY_ALIAS" \
         "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
+    - |
+      printf '%s\n' \
+        "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m" \
+        "org.gradle.daemon=false" >> android/gradle.properties
     - flutter build apk --release --target-platform android-arm64
     - cp build/app/outputs/flutter-apk/app-release.apk app-arm64.apk
     - flutter build apk --release
@@ -125,7 +135,7 @@ publish-release:
     - job: android-release
       artifacts: true
   rules:
-    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'
   script:
     - apk add --no-cache curl python3 jq
     - |
@@ -138,14 +148,17 @@ publish-release:
       for apk in dist/*.apk; do
         fname=$(basename "$apk")
         echo "Uploading $fname ..."
-        curl --fail \
+        status=$(curl -s -o /dev/null -w "%{http_code}" \
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --upload-file "$apk" \
-          "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}"
-        echo " → done"
+          "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}")
+        [ "$status" = "200" ] || [ "$status" = "201" ] || [ "$status" = "422" ] || {
+          echo "Package upload failed for $fname: HTTP $status"; exit 1
+        }
+        echo "  $fname -> HTTP $status"
       done
 
-      jq -n \
+      status=$(jq -n \
         --arg name "${APP_NAME} ${VERSION}" \
         --arg tag  "${RELEASE_TAG}" \
         --arg url1 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK1}" \
@@ -161,10 +174,13 @@ publish-release:
             {name: $ln2, url: $url2, link_type: "package"}
           ]}
         }' | \
-        curl --fail \
+        curl -s -o /dev/null -w "%{http_code}" \
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --header "Content-Type: application/json" \
           --data @- \
-          "${API}/releases"
-
+          "${API}/releases")
+      [ "$status" = "200" ] || [ "$status" = "201" ] || [ "$status" = "422" ] || {
+        echo "Release creation failed: HTTP $status"; exit 1
+      }
+      echo "Release: HTTP $status"
       echo "Published ${RELEASE_TAG} to ${RELEASES_PROJECT}"
