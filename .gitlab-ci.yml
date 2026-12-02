@@ -1,0 +1,170 @@
+# NOTORYX PRO – GitLab CI/CD
+#
+# CI/CD variables — set at notoryx1 group level (Settings → CI/CD → Variables).
+# Mark each one as "Masked" and "Protected":
+#
+#   ANDROID_KEYSTORE_BASE64    base64 of your .p12 release keystore
+#                              Make it: base64 -i yourkey.p12 | tr -d '\n'
+#   ANDROID_KEYSTORE_PASSWORD  keystore store-password
+#   ANDROID_KEY_ALIAS          release key alias
+#   ANDROID_KEY_PASSWORD       key password
+#   RELEASES_TOKEN             GitLab PAT with 'api' scope (writes to -releases repo)
+
+stages:
+  - check
+  - build
+  - publish
+
+variables:
+  APP_NAME: "NOTORYX-PRO"
+  RELEASES_PROJECT: "notoryx1/notoryx-pro-releases"
+  FLUTTER_VERSION: "3.47.7"
+  PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+
+.flutter_base: &flutter_base
+  image: ghcr.io/cirruslabs/flutter:stable
+  before_script:
+    - git config --global --add safe.directory '*'
+    - |
+      if [ ! -f ".flutter-sdk/bin/flutter" ]; then
+        echo "--- Installing Flutter ${FLUTTER_VERSION} ---"
+        curl -sSfL \
+          "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
+          -o /tmp/flutter.tar.xz
+        mkdir -p .flutter-sdk
+        tar -xJf /tmp/flutter.tar.xz --strip-components=1 -C .flutter-sdk
+        rm /tmp/flutter.tar.xz
+      fi
+    - export PATH="$CI_PROJECT_DIR/.flutter-sdk/bin:$PATH"
+    - flutter --version
+    - java -version 2>&1 || (apt-get update -qq && apt-get install -y -qq openjdk-17-jdk)
+  cache:
+    key: "flutter-$FLUTTER_VERSION-$CI_PROJECT_PATH_SLUG"
+    paths:
+      - .flutter-sdk/
+      - .pub-cache/
+      - .dart_tool/
+
+check:
+  <<: *flutter_base
+  stage: check
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - flutter pub get
+    - |
+      if ! git diff --quiet -- pubspec.lock; then
+        echo "ERROR: pubspec.lock is out of date — please update and commit it."
+        exit 1
+      fi
+    - dart run build_runner build --delete-conflicting-outputs
+    - git diff --exit-code -- lib
+    - dart format --output=none --set-exit-if-changed lib test
+    - flutter analyze --no-fatal-infos
+    - flutter test --reporter expanded --timeout 30s
+
+independence-check:
+  stage: check
+  image: python:3.12-slim
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  allow_failure: true
+  script:
+    - apt-get update -qq && apt-get install -y -qq git
+    - git clone --depth 1 https://github.com/zjs81/meshcore-open.git /tmp/meshcore-open
+    - python3 -I tools/check_independence.py /tmp/meshcore-open .
+
+android-release:
+  <<: *flutter_base
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
+  script:
+    - |
+      [ -n "$ANDROID_KEYSTORE_BASE64" ] || {
+        echo "ERROR: ANDROID_KEYSTORE_BASE64 is not set."
+        echo "Add it at notoryx1 group level: Settings > CI/CD > Variables"
+        exit 1
+      }
+    - flutter pub get
+    - echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/release.p12
+    - |
+      printf '%s\n' \
+        "storeFile=release.p12" \
+        "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+        "keyAlias=$ANDROID_KEY_ALIAS" \
+        "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
+    - flutter build apk --release --target-platform android-arm64
+    - cp build/app/outputs/flutter-apk/app-release.apk app-arm64.apk
+    - flutter build apk --release
+    - flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+    - |
+      VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
+      echo "VERSION=$VERSION" > build.env
+      mkdir dist
+      cp build/app/outputs/flutter-apk/app-release.apk "dist/${APP_NAME}-${VERSION}-android.apk"
+      cp app-arm64.apk "dist/${APP_NAME}-${VERSION}-android-arm64.apk"
+      (cd dist && sha256sum *.apk > SHA256SUMS-android.txt)
+  artifacts:
+    reports:
+      dotenv: build.env
+    paths:
+      - dist/
+      - build/app/outputs/bundle/release/
+      - build/symbols/
+    expire_in: 90 days
+
+publish-release:
+  stage: publish
+  image: alpine:latest
+  needs:
+    - job: android-release
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ /^release\//'  
+  script:
+    - apk add --no-cache curl python3 jq
+    - |
+      ENCODED=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${RELEASES_PROJECT}', safe=''))")
+      API="${CI_API_V4_URL}/projects/${ENCODED}"
+      RELEASE_TAG="v${VERSION}"
+      APK1="${APP_NAME}-${VERSION}-android.apk"
+      APK2="${APP_NAME}-${VERSION}-android-arm64.apk"
+
+      for apk in dist/*.apk; do
+        fname=$(basename "$apk")
+        echo "Uploading $fname ..."
+        curl --fail \
+          --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
+          --upload-file "$apk" \
+          "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}"
+        echo " → done"
+      done
+
+      jq -n \
+        --arg name "${APP_NAME} ${VERSION}" \
+        --arg tag  "${RELEASE_TAG}" \
+        --arg url1 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK1}" \
+        --arg url2 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK2}" \
+        --arg ln1  "${APK1}" \
+        --arg ln2  "${APK2}" \
+        '{
+          name: $name,
+          tag_name: $tag,
+          description: ("## " + $name + "\n\nAndroid release."),
+          assets: {links: [
+            {name: $ln1, url: $url1, link_type: "package"},
+            {name: $ln2, url: $url2, link_type: "package"}
+          ]}
+        }' | \
+        curl --fail \
+          --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
+          --header "Content-Type: application/json" \
+          --data @- \
+          "${API}/releases"
+
+      echo "Published ${RELEASE_TAG} to ${RELEASES_PROJECT}"
