@@ -113,11 +113,13 @@ publish-release:
   rules:
     - if: '$CI_COMMIT_BRANCH =~ /^release\//' 
   script:
-    - apk add --no-cache curl python3
+    - apk add --no-cache curl python3 jq
     - |
       ENCODED=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${RELEASES_PROJECT}', safe=''))")
       API="${CI_API_V4_URL}/projects/${ENCODED}"
       RELEASE_TAG="v${VERSION}"
+      APK1="${APP_NAME}-${VERSION}-android.apk"
+      APK2="${APP_NAME}-${VERSION}-android-arm64.apk"
 
       for apk in dist/*.apk; do
         fname=$(basename "$apk")
@@ -126,25 +128,28 @@ publish-release:
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --upload-file "$apk" \
           "${API}/packages/generic/${APP_NAME}/${VERSION}/${fname}"
-        echo " → done"
       done
 
-      curl --fail \
-        --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
-        --header "Content-Type: application/json" \
-        --data-raw "$(python3 -c "
-import json
-data = {
-  'name': '${APP_NAME} ${VERSION}',
-  'tag_name': '${RELEASE_TAG}',
-  'description': '## ${APP_NAME} ${VERSION}\\n\\nAndroid release.\\n\\n- \\`${APP_NAME}-${VERSION}-android.apk\\` — universal\\n- \\`${APP_NAME}-${VERSION}-android-arm64.apk\\` — arm64 (smaller)',
-  'assets': {'links': [
-    {'name': '${APP_NAME}-${VERSION}-android.apk',      'url': '${API}/packages/generic/${APP_NAME}/${VERSION}/${APP_NAME}-${VERSION}-android.apk',      'link_type': 'package'},
-    {'name': '${APP_NAME}-${VERSION}-android-arm64.apk','url': '${API}/packages/generic/${APP_NAME}/${VERSION}/${APP_NAME}-${VERSION}-android-arm64.apk','link_type': 'package'}
-  ]}
-}
-print(json.dumps(data))
-")" \
-        "${API}/releases"
+      jq -n \
+        --arg name "${APP_NAME} ${VERSION}" \
+        --arg tag  "${RELEASE_TAG}" \
+        --arg url1 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK1}" \
+        --arg url2 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK2}" \
+        --arg ln1  "${APK1}" \
+        --arg ln2  "${APK2}" \
+        '{
+          name: $name,
+          tag_name: $tag,
+          description: ("## " + $name + "\n\nAndroid release."),
+          assets: {links: [
+            {name: $ln1, url: $url1, link_type: "package"},
+            {name: $ln2, url: $url2, link_type: "package"}
+          ]}
+        }' | \
+        curl --fail \
+          --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
+          --header "Content-Type: application/json" \
+          --data @- \
+          "${API}/releases"
 
-      echo "Published release ${RELEASE_TAG} to ${RELEASES_PROJECT}"
+      echo "Published ${RELEASE_TAG} to ${RELEASES_PROJECT}"
