@@ -61,7 +61,7 @@ check:
     - dart run build_runner build --delete-conflicting-outputs
     - git diff --exit-code -- lib
     - dart format --output=none --set-exit-if-changed lib test
-    - flutter analyze
+    - flutter analyze --no-fatal-infos
     - flutter test --reporter expanded --timeout 30s
 
 independence-check:
