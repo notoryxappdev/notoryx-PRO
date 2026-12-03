@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
 import '../app/radio_connection.dart';
+import '../app/regional_presets.dart';
+import '../l10n/app_localizations.dart';
 import '../app/radio_target.dart';
 import '../meshcore/firmware.dart';
 import '../meshtastic/firmware.dart';
@@ -19,6 +21,8 @@ import 'diagnostics_screen.dart';
 import 'nearby_sheet.dart';
 import 'verify_screen.dart';
 import 'channels_screen.dart';
+import 'firmware_update_sheet.dart';
+import 'companion_cli_screen.dart';
 import 'meshtastic_admin_screen.dart';
 import 'telemetry_screen.dart';
 import 'list_insets.dart';
@@ -200,6 +204,7 @@ class _ConnectionCard extends StatelessWidget {
             Text(statusText(context, c)),
             if (radio != null && radio.firmware.isNotEmpty)
               Text(l.radioFirmware(radio.firmware)),
+            if (c is MeshCoreConnection) _PresetLabel(connection: c, l: l),
             if (c is MeshtasticConnection &&
                 c.regionUnset &&
                 phase == SupervisorPhase.connected)
@@ -233,6 +238,27 @@ class _ConnectionCard extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => MeshCoreSettingsScreen(connection: c),
+                      ),
+                    ),
+                  ),
+                if (c is MeshCoreConnection &&
+                    phase == SupervisorPhase.connected &&
+                    radio != null)
+                  OutlinedButton.icon(
+                    key: const Key('btn-fw-update'),
+                    icon: const Icon(Icons.system_update_outlined),
+                    label: Text(l.fwUpdateButton),
+                    onPressed: () => showFirmwareUpdateSheet(context, c),
+                  ),
+                if (c is MeshCoreConnection &&
+                    c.hasCompanionCli &&
+                    phase == SupervisorPhase.connected)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.terminal),
+                    label: Text(l.cliButton),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CompanionCliScreen(connection: c),
                       ),
                     ),
                   ),
@@ -574,6 +600,34 @@ class _UsbSectionState extends State<_UsbSection> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Shows the matched preset name, or the raw frequency if none matches.
+class _PresetLabel extends StatelessWidget {
+  const _PresetLabel({required this.connection, required this.l});
+  final MeshCoreConnection connection;
+  final AppLocalizations l;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = connection.settings;
+    if (s == null) return const SizedBox.shrink();
+    final preset = [...MeshCorePresets.suggested, ...MeshCorePresets.local]
+        .where(
+          (p) => p.matches(
+            s.frequencyMHz,
+            s.bandwidthKHz,
+            s.spreadingFactor,
+            s.codingRate,
+          ),
+        )
+        .firstOrNull;
+    return Text(
+      preset != null
+          ? l.radioPreset(preset.name)
+          : l.radioFrequency(s.frequencyMHz.toStringAsFixed(3)),
     );
   }
 }

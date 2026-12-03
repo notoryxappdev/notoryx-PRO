@@ -96,6 +96,7 @@ Things a reviewer may ask about, and the honest answers:
 - **Map tiles**: downloaded from OpenStreetMap, which sees the device's IP address and the map area. This is a request to a third party, not data the app collects.
 - **Terrain check**: when the user taps Check terrain, up to 64 points along the chosen line go to Open-Meteo for ground heights. User-initiated request to a third party, like map tiles; nothing goes to the developer.
 - **MQTT feeds**: only connect to a broker the user adds.
+- **Network stats sharing**: off by default (menu → Privacy → Share network stats). While the user has it on, the app sends the developer's server a summary every 5 minutes of what the radios heard: packet count, best signal, most hops and short scrambled node IDs. No messages, names, keys or locations, and nothing about the user or their own radios; the server sees the IP address and keeps a scrambled form of it for a day. Check the "collect or share" answer above against this before submitting.
 - **QR scanning**: Google ML Kit runs on the device and may send Google diagnostics. Play's guidance treats on-device SDK diagnostics as the SDK's own disclosure; mention it if asked.
 
 ## Google Play: other declarations

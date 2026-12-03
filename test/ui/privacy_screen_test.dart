@@ -8,6 +8,7 @@ Future<void> show(
   PrivacyFacts facts, {
   Locale? locale,
   double width = 420,
+  ValueChanged<bool>? onShareStats,
 }) async {
   t.view.physicalSize = Size(width, 3000);
   t.view.devicePixelRatio = 1;
@@ -17,7 +18,7 @@ Future<void> show(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: PrivacyView(facts),
+      home: PrivacyView(facts, onShareStats: onShareStats),
     ),
   );
   await t.pumpAndSettle();
@@ -82,6 +83,44 @@ void main() {
       find.textContaining('upload to the NOTORYX coverage map'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('network stats sharing starts off and is switched here', (
+    t,
+  ) async {
+    final asked = <bool>[];
+    await show(t, const PrivacyFacts(), onShareStats: asked.add);
+    final off = t.widget<SwitchListTile>(
+      find.byKey(const Key('privacy-stats')),
+    );
+    expect(off.value, isFalse);
+    expect(find.text('Share network stats'), findsOneWidget);
+    expect(find.textContaining('meshmayhem.org'), findsOneWidget);
+    expect(
+      find.textContaining('Never messages, names or locations'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('sees your IP address'), findsOneWidget);
+    await t.tap(find.byKey(const Key('privacy-stats')));
+    expect(asked, [true]);
+
+    await show(
+      t,
+      const PrivacyFacts(statsSharing: true),
+      onShareStats: asked.add,
+    );
+    final on = t.widget<SwitchListTile>(find.byKey(const Key('privacy-stats')));
+    expect(on.value, isTrue);
+    await t.tap(find.byKey(const Key('privacy-stats')));
+    expect(asked, [true, false]);
+  });
+
+  testWidgets('where it cannot be changed the switch is greyed out', (t) async {
+    await show(t, const PrivacyFacts());
+    final tile = t.widget<SwitchListTile>(
+      find.byKey(const Key('privacy-stats')),
+    );
+    expect(tile.onChanged, isNull);
   });
 
   testWidgets('long German text fits a narrow phone', (t) async {

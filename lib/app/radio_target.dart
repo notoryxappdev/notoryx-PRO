@@ -85,6 +85,10 @@ class LinkFactory {
   final BleBackend ble;
   final UsbSerialPorts usb;
 
+  /// Whether the radios it makes are made up (the demo). Nothing a pretend
+  /// radio "hears" may be shared as if it were real.
+  bool get pretend => false;
+
   RadioLink create(RadioTarget target, {ConnectionLog? log}) =>
       switch (target) {
         BleTarget(:final deviceId, :final name) => BleRadioLink(
