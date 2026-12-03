@@ -3642,5 +3642,14 @@
   "covStopSharing": "Stop sharing",
   "covStopSharingSub": "Nothing more is sent. Readings stay on this phone.",
   "covOpenMap": "Open the coverage map",
-  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room."
+  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room.",
+  "quickTooltip": "Quick messages",
+  "quickTitle": "Quick messages",
+  "quickEmpty": "No quick messages yet. Add some below.",
+  "quickAddHint": "Add a message…",
+  "quickAdd": "Add",
+  "quickRemove": "Remove",
+  "quickEdit": "Edit",
+  "quickDone": "Done",
+  "quickReset": "Reset to defaults"
 }

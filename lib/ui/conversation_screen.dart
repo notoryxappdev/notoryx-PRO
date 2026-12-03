@@ -27,6 +27,7 @@ import 'mecp_widgets.dart';
 import 'message_path_card.dart';
 import 'mute_menu.dart';
 import 'report_sheet.dart';
+import 'quick_messages_sheet.dart';
 import 'sarneg/sarneg.dart';
 import 'sarneg/sarneg_ui.dart';
 
@@ -639,6 +640,17 @@ class _ComposerState extends State<Composer> {
     }
   }
 
+  Future<void> _quickMessage() async {
+    final msg = await showQuickMessagesSheet(context);
+    if (msg != null && mounted) {
+      final prev = _controller.text;
+      _controller.text = prev.isEmpty ? msg : '$prev $msg';
+      _controller.selection = TextSelection.fromPosition(
+        TextPosition(offset: _controller.text.length),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -676,6 +688,11 @@ class _ComposerState extends State<Composer> {
                   onPressed: () => _report(c),
                 ),
                 SarnegComposeButton(controller: _controller),
+                IconButton(
+                  tooltip: l.quickTooltip,
+                  icon: const Icon(Icons.bolt_outlined),
+                  onPressed: _quickMessage,
+                ),
                 Expanded(
                   child: TextField(
                     controller: _controller,
