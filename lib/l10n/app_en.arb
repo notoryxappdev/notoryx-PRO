@@ -3642,5 +3642,11 @@
   "covStopSharing": "Stop sharing",
   "covStopSharingSub": "Nothing more is sent. Readings stay on this phone.",
   "covOpenMap": "Open the coverage map",
+  "cliTitle": "Radio terminal",
+  "cliEmpty": "Type a command and press Enter.",
+  "cliHint": "Command",
+  "cliSend": "Send",
+  "cliClear": "Clear",
+  "cliMenuLabel": "Radio terminal",
   "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room."
 }

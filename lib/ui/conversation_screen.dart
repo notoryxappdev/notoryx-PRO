@@ -27,6 +27,7 @@ import 'mecp_widgets.dart';
 import 'message_path_card.dart';
 import 'mute_menu.dart';
 import 'report_sheet.dart';
+import 'cli_screen.dart';
 import 'sarneg/sarneg.dart';
 import 'sarneg/sarneg_ui.dart';
 
@@ -260,6 +261,19 @@ class _ConversationScreenState extends State<ConversationScreen> {
                 ),
                 child: Text(context.l10n.scheduleTitle),
               ),
+              if (_ready() case final MeshCoreConnection radio when radio.hasCompanionCli)
+                PopupMenuItem(
+                  key: const Key('cli-menu'),
+                  value: () => unawaited(
+                    Navigator.push(
+                      this.context,
+                      MaterialPageRoute(
+                        builder: (_) => CliScreen(connection: radio),
+                      ),
+                    ),
+                  ),
+                  child: Text(context.l10n.cliMenuLabel),
+                ),
               PopupMenuItem(
                 value: () => unawaited(_deleteConversation()),
                 child: Text(context.l10n.conversationDelete),
