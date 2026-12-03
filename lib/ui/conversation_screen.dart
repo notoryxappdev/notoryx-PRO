@@ -334,6 +334,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               return Composer(
                 connection: _ready(),
                 conversation: conversation,
+                store: app.store,
                 draft: widget.draft,
               );
             },
@@ -564,12 +565,16 @@ class Composer extends StatefulWidget {
     super.key,
     required this.connection,
     required this.conversation,
+    required this.store,
     this.draft,
   });
 
   /// Null when the radio for this conversation isn't connected.
   final RadioConnection? connection;
   final Conversation conversation;
+
+  /// For persisting draft text between sessions.
+  final MeshStore store;
 
   /// Text to start with.
   final String? draft;
@@ -584,6 +589,12 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
+    unawaited(
+      widget.store.setPreference(
+        'draft.${widget.conversation.key}',
+        _controller.text.trim(),
+      ),
+    );
     _controller.dispose();
     super.dispose();
   }

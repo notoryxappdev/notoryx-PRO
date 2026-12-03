@@ -3642,5 +3642,12 @@
   "covStopSharing": "Stop sharing",
   "covStopSharingSub": "Nothing more is sent. Readings stay on this phone.",
   "covOpenMap": "Open the coverage map",
-  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room."
+  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room.",
+  "msgSettingsMenuItem": "Messaging",
+  "msgSettingsTitle": "Messaging settings",
+  "msgSettingsDirect": "Direct retries",
+  "msgSettingsDirectSub": "Attempts along the known route before switching to flood mode.",
+  "msgSettingsFlood": "Flood retries",
+  "msgSettingsFloodSub": "Attempts sent to the whole mesh after direct delivery fails.",
+  "msgSettingsNote": "Changes apply to new messages. Active sends keep their current retry plan."
 }

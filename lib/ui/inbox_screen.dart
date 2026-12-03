@@ -240,15 +240,22 @@ class _ConversationTile extends StatelessWidget {
         title: title,
         muted: muted,
       ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ConversationScreen(
-            app: app,
-            conversation: conversation,
-            title: title,
+      onTap: () async {
+        final saved = await app.store.preference(
+          'draft.${conversation.key}',
+        );
+        if (!context.mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ConversationScreen(
+              app: app,
+              conversation: conversation,
+              title: title,
+              draft: (saved?.isNotEmpty ?? false) ? saved : null,
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

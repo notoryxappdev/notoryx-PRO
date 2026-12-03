@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app_controller.dart';
+import 'app/retry_policy.dart';
 import 'app/app_lock.dart';
 import 'app/message_alerts.dart';
 import 'app/heard_cleanup.dart';
@@ -34,7 +35,13 @@ Future<void> main() async {
   await notifier.init();
   final theme = await ThemeChoice.load(store);
   final lock = await LockSettings.load(store);
-  final app = AppController(store: store, notifier: notifier);
+  final directStr = await store.preference(RetryPolicy.prefDirect);
+  final floodStr = await store.preference(RetryPolicy.prefFlood);
+  final retries = RetryPolicy(
+    directAttempts: int.tryParse(directStr ?? '') ?? 3,
+    floodAttempts: int.tryParse(floodStr ?? '') ?? 2,
+  );
+  final app = AppController(store: store, notifier: notifier, retries: retries);
   // Started here rather than by a screen, so it records from launch.
   await app.timeline.start();
   runApp(

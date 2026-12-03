@@ -7,6 +7,9 @@
 /// adds [meshtasticResends] fresh sends after a "no acknowledgement" failure
 /// and gives up after [meshtasticTimeout] without any news.
 class RetryPolicy {
+  static const prefDirect = 'retry.directAttempts';
+  static const prefFlood = 'retry.floodAttempts';
+
   const RetryPolicy({
     this.directAttempts = 3,
     this.floodAttempts = 2,

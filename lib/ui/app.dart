@@ -22,6 +22,7 @@ import 'inbox_screen.dart';
 import 'lock_gate.dart';
 import 'map_screen.dart';
 import 'map_tiles.dart';
+import 'messaging_settings.dart';
 import 'mute_menu.dart';
 import 'node_journal_screen.dart';
 import 'node_visibility.dart';
@@ -126,6 +127,7 @@ enum _MenuAction {
   ignoredNodes,
   lock,
   moderation,
+  messaging,
   privacy,
   about,
 }
@@ -436,6 +438,10 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                 ),
               ),
+              _MenuAction.messaging => MessagingSettingsSheet.show(
+                context,
+                store: app.store,
+              ),
               _MenuAction.privacy => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => PrivacyScreen(app: app, vault: widget.vault),
@@ -528,6 +534,11 @@ class _HomeShellState extends State<HomeShell> {
                 key: const Key('menu-moderation'),
                 value: _MenuAction.moderation,
                 child: Text(context.l10n.sntTitle),
+              ),
+              PopupMenuItem(
+                key: const Key('menu-messaging'),
+                value: _MenuAction.messaging,
+                child: Text(context.l10n.msgSettingsMenuItem),
               ),
               PopupMenuItem(
                 key: const Key('menu-privacy'),
