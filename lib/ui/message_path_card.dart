@@ -89,14 +89,14 @@ class MessagePathCard extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.copy_outlined),
-                  tooltip: l.pathCopyTooltip,
+                  tooltip: l.supportCopy,
                   iconSize: 20,
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     final buf = StringBuffer();
                     for (final (label, value) in rows) {
                       buf.writeln('$label: $value');
-                    }
+                    }  
                     Clipboard.setData(
                       ClipboardData(text: buf.toString().trim()),
                     );
