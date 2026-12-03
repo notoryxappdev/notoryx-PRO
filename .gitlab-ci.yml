@@ -141,11 +141,11 @@ publish-release:
     - |
       ENCODED=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${RELEASES_PROJECT}', safe=''))")
       API="${CI_API_V4_URL}/projects/${ENCODED}"
-      RELEASE_TAG="v${VERSION}"
+      RELEASE_TAG="v${CI_COMMIT_BRANCH#release/}"
       APK1="${APP_NAME}-${VERSION}-android.apk"
       APK2="${APP_NAME}-${VERSION}-android-arm64.apk"
 
-      for apk in dist/*.apk; do
+      for apk in dist/*.apk dist/SHA256SUMS-android.txt; do
         fname=$(basename "$apk")
         echo "Uploading $fname ..."
         status=$(curl -s -o /dev/null -w "%{http_code}" \
@@ -165,22 +165,25 @@ publish-release:
         --arg url2 "${API}/packages/generic/${APP_NAME}/${VERSION}/${APK2}" \
         --arg ln1  "${APK1}" \
         --arg ln2  "${APK2}" \
+        --arg url3 "${API}/packages/generic/${APP_NAME}/${VERSION}/SHA256SUMS-android.txt" \
         '{
-          name: $name,
+          name: $tag,
           tag_name: $tag,
-          description: ("## " + $name + "\n\nAndroid release."),
+          ref: "main",
+          description: ("## " + $tag + "\n\nAndroid test build. Test builds can have bugs."),
           assets: {links: [
+            {name: $ln2, url: $url2, link_type: "package"},
             {name: $ln1, url: $url1, link_type: "package"},
-            {name: $ln2, url: $url2, link_type: "package"}
+            {name: "SHA256SUMS-android.txt", url: $url3, link_type: "other"}
           ]}
         }' | \
-        curl -s -o /dev/null -w "%{http_code}" \
+        curl -s -o /tmp/release.json -w "%{http_code}" \
           --header "PRIVATE-TOKEN: ${RELEASES_TOKEN}" \
           --header "Content-Type: application/json" \
           --data @- \
           "${API}/releases")
-      [ "$status" = "200" ] || [ "$status" = "201" ] || [ "$status" = "422" ] || {
-        echo "Release creation failed: HTTP $status"; exit 1
+      [ "$status" = "201" ] || [ "$status" = "409" ] || {
+        echo "Release creation failed: HTTP $status"; cat /tmp/release.json; exit 1
       }
       echo "Release: HTTP $status"
       echo "Published ${RELEASE_TAG} to ${RELEASES_PROJECT}"
