@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/radio_connection.dart';
 import '../mesh/mesh.dart';
@@ -56,6 +57,17 @@ class _RouteScreenState extends State<RouteScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     _reload();
+  }
+
+  /// Copies the current route as hex prefixes, in order from our radio or,
+  /// with [reverse], from the far end back to us.
+  Future<void> _copy(RouteChoice route, {bool reverse = false}) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(
+      ClipboardData(text: routeText(route.hashes, reverse: reverse)),
+    );
+    messenger.showSnackBar(SnackBar(content: Text(l.rpCopied)));
   }
 
   Future<void> _trace() async {
@@ -151,6 +163,18 @@ class _RouteScreenState extends State<RouteScreen> {
                       label: Text(l.rpFlood),
                       onPressed: _busy ? null : () => _apply(const []),
                     ),
+                  if (current != null && current.hops.isNotEmpty) ...[
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.copy),
+                      label: Text(l.rpCopy),
+                      onPressed: () => _copy(current),
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.swap_horiz),
+                      label: Text(l.rpCopyReverse),
+                      onPressed: () => _copy(current, reverse: true),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 24),
@@ -201,6 +225,11 @@ class _RouteScreenState extends State<RouteScreen> {
     );
   }
 }
+
+/// A route as text for the clipboard: hex prefixes joined by commas, the
+/// way the radio's own `path` commands write them.
+String routeText(List<String> hashes, {bool reverse = false}) =>
+    (reverse ? hashes.reversed : hashes).join(',');
 
 /// One route drawn as a chain of hops, each with a bar for its weakest
 /// measured link and the SNR both ways in words.

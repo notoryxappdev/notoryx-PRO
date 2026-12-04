@@ -1531,5 +1531,8 @@
   "cannedDelete": "Delete",
   "cannedHint": "Message text",
   "cannedSave": "Save",
-  "cannedInsert": "Quick messages"
+  "cannedInsert": "Quick messages",
+  "rpCopy": "Route kopiëren",
+  "rpCopyReverse": "Omgekeerde route kopiëren",
+  "rpCopied": "Route gekopieerd"
 }
