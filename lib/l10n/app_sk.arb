@@ -1531,5 +1531,8 @@
   "cannedDelete": "Delete",
   "cannedHint": "Message text",
   "cannedSave": "Save",
-  "cannedInsert": "Quick messages"
+  "cannedInsert": "Quick messages",
+  "rpCopy": "Kopírovať trasu",
+  "rpCopyReverse": "Kopírovať opačnú trasu",
+  "rpCopied": "Trasa skopírovaná"
 }
