@@ -3728,5 +3728,94 @@
   "cannedInsert": "Quick messages",
   "rpCopy": "Copy route",
   "rpCopyReverse": "Copy reverse route",
-  "rpCopied": "Route copied"
+  "rpCopied": "Route copied",
+  "healthTitle": "Mesh health",
+  "healthNoData": "Not enough to go on yet. Connect a radio and let it listen for a while.",
+  "healthIntro": "Worked out on this device from what your radios already reported. Nothing is sent.",
+  "healthScore": "{score} out of 100",
+  "@healthScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "healthGood": "Healthy",
+  "healthFair": "Needs attention",
+  "healthPoor": "Struggling",
+  "healthDelivery": "Direct messages confirmed: {percent}% of {count}",
+  "@healthDelivery": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDeliveryAdvice": "Open a failed message to see why it didn't arrive, or try a new route to that person.",
+  "healthReach": "Nodes heard in the last day: {count}",
+  "@healthReach": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthReachAdvice": "Check the antenna, and that the radio uses the same frequency settings as your area.",
+  "healthRepeaters": "Repeaters in direct range: {count}",
+  "@healthRepeaters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthRepeatersAdvice": "With one repeater or none, a single outage cuts you off. A higher antenna or another repeater helps.",
+  "healthRepeaterSignal": "Best repeater signal: {snr} dB",
+  "@healthRepeaterSignal": {
+    "placeholders": {
+      "snr": {
+        "type": "String"
+      }
+    }
+  },
+  "healthRepeaterSignalAdvice": "A weak link to your nearest repeater loses messages. Move or raise the antenna.",
+  "healthNoise": "Background noise: {dbm} dBm",
+  "@healthNoise": {
+    "placeholders": {
+      "dbm": {
+        "type": "int"
+      }
+    }
+  },
+  "healthNoiseAdvice": "High noise drowns out weak signals. Move the radio away from chargers, screens and other electronics.",
+  "healthChannelLoad": "Channel busy: {percent}% of the time",
+  "@healthChannelLoad": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "healthChannelLoadAdvice": "A crowded channel causes collisions. Send less often, and cut position and telemetry updates.",
+  "healthBattery": "Low battery on nodes you rely on: {count}",
+  "@healthBattery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthBatteryAdvice": "Charge or check them before they drop off the mesh.",
+  "healthQuiet": "Favourites gone quiet: {count}",
+  "@healthQuiet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthQuietAdvice": "They were heard in the last two weeks but not in the last two days."
 }
