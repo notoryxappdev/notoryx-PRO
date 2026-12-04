@@ -1531,5 +1531,8 @@
   "cannedDelete": "Delete",
   "cannedHint": "Message text",
   "cannedSave": "Save",
-  "cannedInsert": "Quick messages"
+  "cannedInsert": "Quick messages",
+  "rpCopy": "复制路由",
+  "rpCopyReverse": "复制反向路由",
+  "rpCopied": "已复制路由"
 }

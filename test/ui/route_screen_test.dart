@@ -12,6 +12,13 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 void main() {
+  test('a route copies as hex prefixes, forwards or reversed', () {
+    expect(routeText(['a1', 'b2', 'c3']), 'a1,b2,c3');
+    expect(routeText(['a1', 'b2', 'c3'], reverse: true), 'c3,b2,a1');
+    expect(routeText(['a1b2']), 'a1b2');
+    expect(routeText([], reverse: true), '');
+  });
+
   testWidgets('the route chart reads each hop and its link aloud', (
     tester,
   ) async {

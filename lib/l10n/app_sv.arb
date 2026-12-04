@@ -1531,5 +1531,8 @@
   "cannedDelete": "Delete",
   "cannedHint": "Message text",
   "cannedSave": "Save",
-  "cannedInsert": "Quick messages"
+  "cannedInsert": "Quick messages",
+  "rpCopy": "Kopiera rutt",
+  "rpCopyReverse": "Kopiera omvänd rutt",
+  "rpCopied": "Rutten kopierad"
 }

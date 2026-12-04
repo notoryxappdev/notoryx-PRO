@@ -1531,5 +1531,8 @@
   "cannedDelete": "Delete",
   "cannedHint": "Message text",
   "cannedSave": "Save",
-  "cannedInsert": "Quick messages"
+  "cannedInsert": "Quick messages",
+  "rpCopy": "경로 복사",
+  "rpCopyReverse": "역방향 경로 복사",
+  "rpCopied": "경로를 복사했습니다"
 }
