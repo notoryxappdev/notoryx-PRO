@@ -22,6 +22,7 @@ import 'hop_naming_screen.dart';
 import 'inbox_screen.dart';
 import 'lock_gate.dart';
 import 'map_screen.dart';
+import 'mesh_health_screen.dart';
 import 'map_tiles.dart';
 import 'mute_menu.dart';
 import 'node_journal_screen.dart';
@@ -407,6 +408,17 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(l.appTitle),
         actions: [
+          if (_tab == 1)
+            IconButton(
+              key: const Key('open-health'),
+              tooltip: l.healthTitle,
+              icon: const Icon(Icons.monitor_heart_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MeshHealthScreen(app: app),
+                ),
+              ),
+            ),
           if (_tab == 1)
             IconButton(
               key: const Key('open-topology'),
