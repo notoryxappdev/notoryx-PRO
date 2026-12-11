@@ -104,6 +104,21 @@ abstract final class MeshCorePresets {
     return list;
   }
 
+  /// The name to show for radio settings, or null when no preset matches.
+  ///
+  /// Every suggested preset with these settings is named, because some
+  /// regions share them (Canada and USA do); a local mesh is named only
+  /// when no suggested preset matches.
+  static String? nameFor(double freq, double bw, int sf, int cr) {
+    bool m(MeshCorePreset p) => p.matches(freq, bw, sf, cr);
+    final names = [
+      for (final p in suggested)
+        if (m(p)) p.name,
+    ];
+    if (names.isNotEmpty) return names.join(' / ');
+    return local.where(m).firstOrNull?.name;
+  }
+
   /// Suggested presets by name, retired ones last.
   static List<MeshCorePreset> suggestedSorted() => [...suggested]
     ..sort((a, b) {

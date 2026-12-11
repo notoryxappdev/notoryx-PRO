@@ -1557,5 +1557,9 @@
   "healthBattery": "Låg batterinivå på noder du förlitar dig på: {count}",
   "healthBatteryAdvice": "Ladda eller kontrollera dem innan de faller ur nätet.",
   "healthQuiet": "Favoriter som har tystnat: {count}",
-  "healthQuietAdvice": "De hördes under de senaste två veckorna men inte under de senaste två dagarna."
+  "healthQuietAdvice": "De hördes under de senaste två veckorna men inte under de senaste två dagarna.",
+  "clearAllChats": "Rensa alla chattar",
+  "clearAllChatsConfirm": "Radera alla meddelanden på telefonen och glömma radioenheter som inte är anslutna, med deras kanaler och noder? Inställningarna finns kvar. Det går inte att ångra.",
+  "wifiAutoReconnect": "Återanslut Wi-Fi-radioenheter",
+  "wifiAutoReconnectHelp": "Återansluter till de Wi-Fi-radioenheter du använt när appen öppnas. Koppla från glömmer enheten."
 }

@@ -89,6 +89,18 @@ class RadiosScreen extends StatelessWidget {
                     builder: (_) => WifiRadioDialog(app: app),
                   ),
           ),
+          StreamBuilder<bool>(
+            stream: app.savedWifi.watchAutoReconnect(),
+            builder: (context, snap) => SwitchListTile(
+              key: const Key('wifi-auto-reconnect'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.wifi_protected_setup),
+              title: Text(l.wifiAutoReconnect),
+              subtitle: Text(l.wifiAutoReconnectHelp),
+              value: snap.data ?? true,
+              onChanged: (v) => app.savedWifi.setAutoReconnect(v),
+            ),
+          ),
           const SizedBox(height: 8),
           TextButton.icon(
             icon: const Icon(Icons.receipt_long_outlined),
@@ -326,7 +338,7 @@ class _ConnectionCard extends StatelessWidget {
                     child: Text(l.radiosTryNow),
                   ),
                 TextButton(
-                  onPressed: () => app.disconnect(c),
+                  onPressed: () => app.disconnectAndForget(c),
                   child: Text(l.radiosDisconnect),
                 ),
               ],
@@ -614,19 +626,15 @@ class _PresetLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = connection.settings;
     if (s == null) return const SizedBox.shrink();
-    final preset = [...MeshCorePresets.suggested, ...MeshCorePresets.local]
-        .where(
-          (p) => p.matches(
-            s.frequencyMHz,
-            s.bandwidthKHz,
-            s.spreadingFactor,
-            s.codingRate,
-          ),
-        )
-        .firstOrNull;
+    final name = MeshCorePresets.nameFor(
+      s.frequencyMHz,
+      s.bandwidthKHz,
+      s.spreadingFactor,
+      s.codingRate,
+    );
     return Text(
-      preset != null
-          ? l.radioPreset(preset.name)
+      name != null
+          ? l.radioPreset(name)
           : l.radioFrequency(s.frequencyMHz.toStringAsFixed(3)),
     );
   }

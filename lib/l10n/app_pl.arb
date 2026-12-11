@@ -1557,5 +1557,9 @@
   "healthBattery": "Niski poziom baterii w węzłach, na których polegasz: {count}",
   "healthBatteryAdvice": "Naładuj je lub sprawdź, zanim wypadną z sieci.",
   "healthQuiet": "Ulubione, które zamilkły: {count}",
-  "healthQuietAdvice": "Były słyszane w ciągu ostatnich dwóch tygodni, ale nie w ciągu ostatnich dwóch dni."
+  "healthQuietAdvice": "Były słyszane w ciągu ostatnich dwóch tygodni, ale nie w ciągu ostatnich dwóch dni.",
+  "clearAllChats": "Wyczyść wszystkie czaty",
+  "clearAllChatsConfirm": "Usunąć wszystkie wiadomości z tego telefonu i zapomnieć niepołączone radia wraz z kanałami i węzłami? Ustawienia zostaną. Tego nie można cofnąć.",
+  "wifiAutoReconnect": "Ponownie łącz radia Wi-Fi",
+  "wifiAutoReconnectHelp": "Po otwarciu aplikacji ponownie łączy z używanymi radiami Wi-Fi. Rozłącz zapomina radio."
 }

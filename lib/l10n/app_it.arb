@@ -1557,5 +1557,9 @@
   "healthBattery": "Batteria scarica su nodi da cui dipendi: {count}",
   "healthBatteryAdvice": "Ricaricali o controllali prima che escano dalla rete.",
   "healthQuiet": "Preferiti diventati silenziosi: {count}",
-  "healthQuietAdvice": "Sentiti nelle ultime due settimane, ma non negli ultimi due giorni."
+  "healthQuietAdvice": "Sentiti nelle ultime due settimane, ma non negli ultimi due giorni.",
+  "clearAllChats": "Cancella tutte le chat",
+  "clearAllChatsConfirm": "Eliminare tutti i messaggi su questo telefono e dimenticare le radio non connesse, con i loro canali e nodi? Le impostazioni restano. Non si può annullare.",
+  "wifiAutoReconnect": "Riconnetti radio Wi-Fi",
+  "wifiAutoReconnectHelp": "Riconnette all'apertura dell'app le radio Wi-Fi usate. Disconnetti dimentica la radio."
 }

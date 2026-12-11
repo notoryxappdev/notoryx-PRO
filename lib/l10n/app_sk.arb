@@ -1557,5 +1557,9 @@
   "healthBattery": "Slabá batéria na uzloch, na ktoré sa spoliehate: {count}",
   "healthBatteryAdvice": "Nabite ich alebo skontrolujte, kým nevypadnú zo siete.",
   "healthQuiet": "Obľúbené, ktoré stíchli: {count}",
-  "healthQuietAdvice": "Boli počuté za posledné dva týždne, ale nie za posledné dva dni."
+  "healthQuietAdvice": "Boli počuté za posledné dva týždne, ale nie za posledné dva dni.",
+  "clearAllChats": "Vymazať všetky čety",
+  "clearAllChatsConfirm": "Vymazať všetky správy v tomto telefóne a zabudnúť nepripojené rádiá s ich kanálmi a uzlami? Nastavenia zostanú. Nedá sa to vrátiť.",
+  "wifiAutoReconnect": "Znovu pripájať Wi-Fi rádiá",
+  "wifiAutoReconnectHelp": "Pri otvorení aplikácie sa znova pripojí k použitým Wi-Fi rádiám. Odpojiť rádio zabudne."
 }

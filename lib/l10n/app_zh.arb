@@ -1557,5 +1557,9 @@
   "healthBattery": "你依赖的节点电量低：{count}",
   "healthBatteryAdvice": "在它们掉线之前充电或检查。",
   "healthQuiet": "沉默的收藏节点：{count}",
-  "healthQuietAdvice": "过去两周内听到过，但最近两天没有。"
+  "healthQuietAdvice": "过去两周内听到过，但最近两天没有。",
+  "clearAllChats": "清除所有聊天",
+  "clearAllChatsConfirm": "删除此手机上的所有消息，并忘记未连接的电台及其频道和节点？设置会保留。此操作无法撤销。",
+  "wifiAutoReconnect": "重新连接 Wi-Fi 电台",
+  "wifiAutoReconnectHelp": "打开应用时重新连接用过的 Wi-Fi 电台。断开连接会忘记该电台。"
 }

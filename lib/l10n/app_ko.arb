@@ -1557,5 +1557,9 @@
   "healthBattery": "의지하는 노드의 배터리 부족: {count}",
   "healthBatteryAdvice": "메시에서 빠지기 전에 충전하거나 점검하세요.",
   "healthQuiet": "조용해진 즐겨찾기: {count}",
-  "healthQuietAdvice": "지난 2주 안에는 수신했지만 최근 이틀 동안은 수신하지 못했습니다."
+  "healthQuietAdvice": "지난 2주 안에는 수신했지만 최근 이틀 동안은 수신하지 못했습니다.",
+  "clearAllChats": "모든 채팅 지우기",
+  "clearAllChatsConfirm": "이 휴대폰의 모든 메시지를 삭제하고 연결되지 않은 무전기를 채널과 노드와 함께 삭제할까요? 설정은 유지됩니다. 되돌릴 수 없습니다.",
+  "wifiAutoReconnect": "Wi-Fi 무전기 재연결",
+  "wifiAutoReconnectHelp": "앱을 열 때 사용한 Wi-Fi 무전기에 다시 연결합니다. 연결 해제하면 무전기를 잊습니다."
 }

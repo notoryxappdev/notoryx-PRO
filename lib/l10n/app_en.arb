@@ -3817,5 +3817,9 @@
       }
     }
   },
-  "healthQuietAdvice": "They were heard in the last two weeks but not in the last two days."
+  "healthQuietAdvice": "They were heard in the last two weeks but not in the last two days.",
+  "clearAllChats": "Clear all chats",
+  "clearAllChatsConfirm": "Delete every message on this phone and forget radios that aren't connected now, with their channels and nodes? Settings stay. This can't be undone.",
+  "wifiAutoReconnect": "Reconnect Wi-Fi radios",
+  "wifiAutoReconnectHelp": "Reconnect the Wi-Fi radios you used when the app opens. Disconnect forgets a radio."
 }

@@ -1557,5 +1557,9 @@
   "healthBattery": "Bateria fraca em nós de que depende: {count}",
   "healthBatteryAdvice": "Carregue-os ou verifique-os antes que saiam da malha.",
   "healthQuiet": "Favoritos em silêncio: {count}",
-  "healthQuietAdvice": "Foram ouvidos nas últimas duas semanas, mas não nos últimos dois dias."
+  "healthQuietAdvice": "Foram ouvidos nas últimas duas semanas, mas não nos últimos dois dias.",
+  "clearAllChats": "Limpar todas as conversas",
+  "clearAllChatsConfirm": "Apagar todas as mensagens deste telefone e esquecer os rádios não conectados, com seus canais e nós? As configurações permanecem. Não é possível desfazer.",
+  "wifiAutoReconnect": "Reconectar rádios Wi-Fi",
+  "wifiAutoReconnectHelp": "Reconecta os rádios Wi-Fi usados ao abrir o app. Desconectar esquece o rádio."
 }
