@@ -120,6 +120,7 @@ class NotoryxProApp extends StatelessWidget {
 enum _MenuAction {
   markRead,
   deleteRead,
+  clearAllChats,
   scanContact,
   timeline,
   coverage,
@@ -249,6 +250,7 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(widget.app.coverage.start());
     unawaited(widget.app.networkStats.start());
     widget.app.geofences?.start();
+    unawaited(widget.app.reconnectSavedWifi());
     _bgPref = widget.app.store.watchPreference(AlertPrefs.background).listen((
       v,
     ) {
@@ -315,6 +317,30 @@ class _HomeShellState extends State<HomeShell> {
     );
     if (confirmed != true || !mounted) return;
     await widget.app.store.deleteReadConversations();
+  }
+
+  Future<void> _clearAllChats() async {
+    final l = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.clearAllChats),
+        content: Text(l.clearAllChatsConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.radiosCancel),
+          ),
+          FilledButton(
+            key: const Key('clear-all-chats-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.deleteAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await widget.app.clearAllChats();
   }
 
   Future<void> _scanContact() async {
@@ -467,6 +493,7 @@ class _HomeShellState extends State<HomeShell> {
             onSelected: (action) => switch (action) {
               _MenuAction.markRead => app.store.markAllRead(),
               _MenuAction.deleteRead => unawaited(_deleteReadConversations()),
+              _MenuAction.clearAllChats => unawaited(_clearAllChats()),
               _MenuAction.scanContact => unawaited(_scanContact()),
               _MenuAction.timeline => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -562,6 +589,11 @@ class _HomeShellState extends State<HomeShell> {
                   key: const Key('menu-delete-read'),
                   value: _MenuAction.deleteRead,
                   child: Text(context.l10n.clearRead),
+                ),
+                PopupMenuItem(
+                  key: const Key('menu-clear-all-chats'),
+                  value: _MenuAction.clearAllChats,
+                  child: Text(context.l10n.clearAllChats),
                 ),
                 PopupMenuItem(
                   key: const Key('menu-scan-contact'),

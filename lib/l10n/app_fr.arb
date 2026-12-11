@@ -1557,5 +1557,9 @@
   "healthBattery": "Batterie faible sur des nœuds dont vous dépendez : {count}",
   "healthBatteryAdvice": "Rechargez-les ou vérifiez-les avant qu'ils ne quittent le maillage.",
   "healthQuiet": "Favoris devenus silencieux : {count}",
-  "healthQuietAdvice": "Entendus ces deux dernières semaines, mais pas ces deux derniers jours."
+  "healthQuietAdvice": "Entendus ces deux dernières semaines, mais pas ces deux derniers jours.",
+  "clearAllChats": "Effacer toutes les discussions",
+  "clearAllChatsConfirm": "Supprimer tous les messages de ce téléphone et oublier les radios non connectées, avec leurs canaux et nœuds ? Les réglages sont conservés. Action irréversible.",
+  "wifiAutoReconnect": "Reconnecter les radios Wi-Fi",
+  "wifiAutoReconnectHelp": "Reconnecte les radios Wi-Fi utilisées à l'ouverture de l'app. Déconnecter oublie la radio."
 }

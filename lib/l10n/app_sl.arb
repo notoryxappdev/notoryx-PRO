@@ -1557,5 +1557,9 @@
   "healthBattery": "Skoraj prazna baterija na vozliščih, na katera se zanašate: {count}",
   "healthBatteryAdvice": "Napolnite ali preverite jih, preden izpadejo iz omrežja.",
   "healthQuiet": "Priljubljeni, ki so utihnili: {count}",
-  "healthQuietAdvice": "Slišani so bili v zadnjih dveh tednih, v zadnjih dveh dneh pa ne."
+  "healthQuietAdvice": "Slišani so bili v zadnjih dveh tednih, v zadnjih dveh dneh pa ne.",
+  "clearAllChats": "Počisti vse klepete",
+  "clearAllChatsConfirm": "Izbrišem vsa sporočila v tem telefonu in pozabim nepovezane radijske postaje z njihovimi kanali in vozlišči? Nastavitve ostanejo. Tega ni mogoče razveljaviti.",
+  "wifiAutoReconnect": "Znova poveži Wi-Fi radie",
+  "wifiAutoReconnectHelp": "Ob odprtju aplikacije se znova poveže z uporabljenimi Wi-Fi radii. Prekini povezavo pozabi radio."
 }

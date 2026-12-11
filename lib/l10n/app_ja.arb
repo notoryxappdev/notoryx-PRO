@@ -1557,5 +1557,9 @@
   "healthBattery": "頼りにしているノードのバッテリー低下: {count}",
   "healthBatteryAdvice": "メッシュから外れる前に充電または点検してください。",
   "healthQuiet": "静かになったお気に入り: {count}",
-  "healthQuietAdvice": "過去2週間には受信しましたが、この2日間は受信していません。"
+  "healthQuietAdvice": "過去2週間には受信しましたが、この2日間は受信していません。",
+  "clearAllChats": "すべてのチャットを消去",
+  "clearAllChatsConfirm": "この端末のすべてのメッセージを削除し、未接続の無線機をチャンネルとノードごと忘れますか？設定は残ります。元に戻せません。",
+  "wifiAutoReconnect": "Wi-Fi無線機に再接続",
+  "wifiAutoReconnectHelp": "アプリを開いたときに使用したWi-Fi無線機へ再接続します。切断すると無線機は忘れられます。"
 }

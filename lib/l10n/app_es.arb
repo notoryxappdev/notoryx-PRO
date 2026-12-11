@@ -1557,5 +1557,9 @@
   "healthBattery": "Batería baja en nodos de los que dependes: {count}",
   "healthBatteryAdvice": "Cárgalos o revísalos antes de que salgan de la malla.",
   "healthQuiet": "Favoritos en silencio: {count}",
-  "healthQuietAdvice": "Se oyeron en las últimas dos semanas, pero no en los últimos dos días."
+  "healthQuietAdvice": "Se oyeron en las últimas dos semanas, pero no en los últimos dos días.",
+  "clearAllChats": "Borrar todos los chats",
+  "clearAllChatsConfirm": "¿Eliminar todos los mensajes de este teléfono y olvidar las radios no conectadas, con sus canales y nodos? Los ajustes se conservan. No se puede deshacer.",
+  "wifiAutoReconnect": "Reconectar radios Wi-Fi",
+  "wifiAutoReconnectHelp": "Vuelve a conectar las radios Wi-Fi que usaste al abrir la app. Desconectar olvida la radio."
 }

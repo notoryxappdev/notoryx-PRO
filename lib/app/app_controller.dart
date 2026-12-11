@@ -27,6 +27,7 @@ import 'network_stats_sharing.dart';
 import 'radio_connection.dart';
 import 'radio_target.dart';
 import 'retry_policy.dart';
+import 'saved_wifi_radios.dart';
 import 'follow.dart';
 import 'telemetry_alerts.dart';
 
@@ -115,12 +116,19 @@ class AppController extends ChangeNotifier {
   /// Whether another radio can be added.
   bool get canAddRadio => _connections.length < maxRadios;
 
+  /// Wi-Fi radios to reconnect when the app opens.
+  late final savedWifi = SavedWifiRadios(store);
+
   /// Connects to [target]. Reconnecting to the same radio replaces its old
-  /// connection; other radios, of either mesh, stay connected.
+  /// connection; other radios, of either mesh, stay connected. A Wi-Fi
+  /// radio is remembered so it can be reconnected when the app opens.
   Future<RadioConnection> connect(RadioTarget target) async {
     final existing = _connections[target.address];
     if (existing != null) await disconnect(existing);
     if (!canAddRadio) throw const TooManyRadios(maxRadios);
+    if (target is TcpTarget && !links.pretend) {
+      await savedWifi.remember(target);
+    }
     final c = RadioConnection.forTarget(
       target,
       store: store,
@@ -334,6 +342,43 @@ class AppController extends ChangeNotifier {
       ),
     );
     await b.start();
+  }
+
+  /// Reconnects the saved Wi-Fi radios, unless the person turned that off.
+  /// Each radio keeps retrying in the background if it can't be reached
+  /// yet, so this returns once every attempt has started.
+  Future<void> reconnectSavedWifi() async {
+    if (links.pretend || !await savedWifi.autoReconnect()) return;
+    for (final target in await savedWifi.all()) {
+      if (_connections.containsKey(target.address)) continue;
+      if (!canAddRadio) break;
+      unawaited(
+        connect(target).then<void>(
+          (_) {},
+          onError: (Object e) =>
+              log.add('Wi-Fi ${target.label}', 'could not reconnect: $e'),
+        ),
+      );
+    }
+  }
+
+  /// Deletes every message and forgets the radios that aren't connected
+  /// now, along with saved Wi-Fi radios that aren't connected.
+  Future<void> clearAllChats() async {
+    await store.clearAllChats(
+      keepRadios: {for (final c in _connections.values) ?c.radio?.id},
+    );
+    for (final t in await savedWifi.all()) {
+      if (!_connections.containsKey(t.address)) await savedWifi.forget(t);
+    }
+  }
+
+  /// Disconnects [connection] because the person asked to, so a Wi-Fi
+  /// radio is no longer reconnected when the app opens.
+  Future<void> disconnectAndForget(RadioConnection connection) async {
+    final target = connection.target;
+    if (target is TcpTarget) await savedWifi.forget(target);
+    await disconnect(connection);
   }
 
   /// Disconnects [connection].

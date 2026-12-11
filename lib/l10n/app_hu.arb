@@ -1557,5 +1557,9 @@
   "healthBattery": "Alacsony töltöttség fontos csomópontokon: {count}",
   "healthBatteryAdvice": "Töltsd fel vagy ellenőrizd őket, mielőtt kiesnek a hálóból.",
   "healthQuiet": "Elcsendesedett kedvencek: {count}",
-  "healthQuietAdvice": "Az elmúlt két hétben hallhatók voltak, de az elmúlt két napban nem."
+  "healthQuietAdvice": "Az elmúlt két hétben hallhatók voltak, de az elmúlt két napban nem.",
+  "clearAllChats": "Összes csevegés törlése",
+  "clearAllChatsConfirm": "Törlöd az összes üzenetet erről a telefonról, és elfelejted a nem csatlakoztatott rádiókat a csatornáikkal és csomópontjaikkal? A beállítások megmaradnak. Ez nem vonható vissza.",
+  "wifiAutoReconnect": "Wi-Fi rádiók újracsatlakoztatása",
+  "wifiAutoReconnectHelp": "Az alkalmazás megnyitásakor újracsatlakozik a használt Wi-Fi rádiókhoz. A Leválasztás elfelejti a rádiót."
 }

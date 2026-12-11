@@ -1557,5 +1557,9 @@
   "healthBattery": "Lage batterij bij nodes waarop je rekent: {count}",
   "healthBatteryAdvice": "Laad ze op of controleer ze voordat ze uit het mesh vallen.",
   "healthQuiet": "Stil geworden favorieten: {count}",
-  "healthQuietAdvice": "Ze zijn de afgelopen twee weken gehoord, maar niet in de afgelopen twee dagen."
+  "healthQuietAdvice": "Ze zijn de afgelopen twee weken gehoord, maar niet in de afgelopen twee dagen.",
+  "clearAllChats": "Alle chats wissen",
+  "clearAllChatsConfirm": "Alle berichten op deze telefoon verwijderen en niet-verbonden radio's met hun kanalen en nodes vergeten? Instellingen blijven. Dit kan niet ongedaan worden gemaakt.",
+  "wifiAutoReconnect": "Wifi-radio's opnieuw verbinden",
+  "wifiAutoReconnectHelp": "Verbindt bij het openen van de app opnieuw met de gebruikte wifi-radio's. Loskoppelen vergeet een radio."
 }

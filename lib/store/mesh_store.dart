@@ -482,6 +482,53 @@ class MeshStore {
     updates: {db.messages},
   );
 
+  /// Removes every message, and forgets every radio not in [keepRadios]
+  /// together with its channels, nodes, contacts, telemetry, traces,
+  /// positions, read state and per-radio preferences. App settings, the
+  /// journal, places and verified keys stay.
+  Future<void> clearAllChats({
+    Set<RadioId> keepRadios = const {},
+  }) => db.transaction(() async {
+    await db.delete(db.messages).go();
+    final keep = [for (final r in keepRadios) r.toString()];
+    final forgotten = [
+      for (final r in await db.select(db.radios).get())
+        if (!keep.contains(r.id)) r.id,
+    ];
+    if (forgotten.isEmpty) return;
+    await (db.delete(db.radios)..where((t) => t.id.isIn(forgotten))).go();
+    await (db.delete(db.nodes)..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.channels,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.radioContacts,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.telemetryReadings,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.traceRecords,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.positionReports,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    for (final id in forgotten) {
+      await db.customUpdate(
+        'DELETE FROM conversation_states '
+        'WHERE substr(conversation, 1, length(?1) + 1) = ?1 || \'/\'',
+        variables: [Variable.withString(id)],
+        updates: {db.conversationStates},
+      );
+      await db.customUpdate(
+        'DELETE FROM preferences WHERE instr(name, \':\' || ?1 || \':\') > 0 '
+        'OR substr(name, -length(?1) - 1) = \':\' || ?1',
+        variables: [Variable.withString(id)],
+        updates: {db.preferences},
+      );
+    }
+  });
+
   /// The newest message of every conversation, newest first.
   Stream<List<ConversationSummary>> watchConversations() =>
       _conversationsQuery().watch();

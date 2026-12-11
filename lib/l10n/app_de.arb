@@ -1557,5 +1557,9 @@
   "healthBattery": "Niedriger Akku bei Knoten, auf die du angewiesen bist: {count}",
   "healthBatteryAdvice": "Lade oder prüfe sie, bevor sie aus dem Netz fallen.",
   "healthQuiet": "Verstummte Favoriten: {count}",
-  "healthQuietAdvice": "In den letzten zwei Wochen gehört, aber nicht in den letzten zwei Tagen."
+  "healthQuietAdvice": "In den letzten zwei Wochen gehört, aber nicht in den letzten zwei Tagen.",
+  "clearAllChats": "Alle Chats löschen",
+  "clearAllChatsConfirm": "Alle Nachrichten auf diesem Telefon löschen und nicht verbundene Funkgeräte samt Kanälen und Knoten vergessen? Einstellungen bleiben erhalten. Dies kann nicht rückgängig gemacht werden.",
+  "wifiAutoReconnect": "WLAN-Funkgeräte neu verbinden",
+  "wifiAutoReconnectHelp": "Verbindet beim Öffnen der App erneut mit den genutzten WLAN-Funkgeräten. Trennen vergisst ein Gerät."
 }
