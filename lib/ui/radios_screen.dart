@@ -626,19 +626,15 @@ class _PresetLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = connection.settings;
     if (s == null) return const SizedBox.shrink();
-    final preset = [...MeshCorePresets.suggested, ...MeshCorePresets.local]
-        .where(
-          (p) => p.matches(
-            s.frequencyMHz,
-            s.bandwidthKHz,
-            s.spreadingFactor,
-            s.codingRate,
-          ),
-        )
-        .firstOrNull;
+    final name = MeshCorePresets.nameFor(
+      s.frequencyMHz,
+      s.bandwidthKHz,
+      s.spreadingFactor,
+      s.codingRate,
+    );
     return Text(
-      preset != null
-          ? l.radioPreset(preset.name)
+      name != null
+          ? l.radioPreset(name)
           : l.radioFrequency(s.frequencyMHz.toStringAsFixed(3)),
     );
   }
