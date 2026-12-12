@@ -1561,5 +1561,12 @@
   "clearAllChats": "Wyczyść wszystkie czaty",
   "clearAllChatsConfirm": "Usunąć wszystkie wiadomości z tego telefonu i zapomnieć niepołączone radia wraz z kanałami i węzłami? Ustawienia zostaną. Tego nie można cofnąć.",
   "wifiAutoReconnect": "Ponownie łącz radia Wi-Fi",
-  "wifiAutoReconnectHelp": "Po otwarciu aplikacji ponownie łączy z używanymi radiami Wi-Fi. Rozłącz zapomina radio."
+  "wifiAutoReconnectHelp": "Po otwarciu aplikacji ponownie łączy z używanymi radiami Wi-Fi. Rozłącz zapomina radio.",
+  "retriesTitle": "Ponowienia wiadomości",
+  "retriesDirect": "Trasą",
+  "retriesDirectHelp": "Próby znaną trasą przed przełączeniem na flood.",
+  "retriesFlood": "Przez flood",
+  "retriesFloodHelp": "Dodatkowe próby wysyłane do całej sieci, gdy trasa zawiedzie. 0 wyłącza flood.",
+  "retriesNote": "Dotyczy nowych wiadomości. Wiadomość już wysyłana zachowuje swój plan.",
+  "retriesReset": "Przywróć domyślne"
 }

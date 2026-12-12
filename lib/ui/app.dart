@@ -24,6 +24,7 @@ import 'lock_gate.dart';
 import 'map_screen.dart';
 import 'mesh_health_screen.dart';
 import 'map_tiles.dart';
+import 'message_retries_sheet.dart';
 import 'mute_menu.dart';
 import 'node_journal_screen.dart';
 import 'node_visibility.dart';
@@ -138,6 +139,7 @@ enum _MenuAction {
   moderation,
   privacy,
   cannedMessages,
+  messageRetries,
   about,
 }
 
@@ -559,6 +561,10 @@ class _HomeShellState extends State<HomeShell> {
                   builder: (_) => CannedMessagesScreen(store: app.store),
                 ),
               ),
+              _MenuAction.messageRetries => MessageRetriesSheet.show(
+                context,
+                app,
+              ),
               _MenuAction.about => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => AboutScreen(app: app)),
               ),
@@ -676,6 +682,11 @@ class _HomeShellState extends State<HomeShell> {
                 key: const Key('menu-canned-messages'),
                 value: _MenuAction.cannedMessages,
                 child: Text(context.l10n.cannedTitle),
+              ),
+              PopupMenuItem(
+                key: const Key('menu-message-retries'),
+                value: _MenuAction.messageRetries,
+                child: Text(context.l10n.retriesTitle),
               ),
               PopupMenuItem(
                 value: _MenuAction.about,

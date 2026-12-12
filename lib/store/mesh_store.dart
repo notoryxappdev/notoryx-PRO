@@ -464,10 +464,15 @@ class MeshStore {
   Future<void> deleteMessage(int id) =>
       (db.delete(db.messages)..where((m) => m.id.equals(id))).go();
 
-  /// Removes every message in [conversation] from this device.
-  Future<void> deleteConversation(Conversation conversation) => (db.delete(
-    db.messages,
-  )..where((m) => m.conversation.equals(conversation.key))).go();
+  /// Removes every message in [conversation] from this device, and its
+  /// unsent draft.
+  Future<void> deleteConversation(Conversation conversation) =>
+      db.transaction(() async {
+        await (db.delete(
+          db.messages,
+        )..where((m) => m.conversation.equals(conversation.key))).go();
+        await clearDraft(conversation);
+      });
 
   /// Removes all messages in conversations that have no unread incoming messages.
   Future<void> deleteReadConversations() => db.customUpdate(
@@ -482,14 +487,17 @@ class MeshStore {
     updates: {db.messages},
   );
 
-  /// Removes every message, and forgets every radio not in [keepRadios]
-  /// together with its channels, nodes, contacts, telemetry, traces,
+  /// Removes every message and draft, and forgets every radio not in
+  /// [keepRadios] together with its channels, nodes, contacts, telemetry, traces,
   /// positions, read state and per-radio preferences. App settings, the
   /// journal, places and verified keys stay.
   Future<void> clearAllChats({
     Set<RadioId> keepRadios = const {},
   }) => db.transaction(() async {
     await db.delete(db.messages).go();
+    await (db.delete(
+      db.preferences,
+    )..where((p) => p.name.like('$_draftPrefix%'))).go();
     final keep = [for (final r in keepRadios) r.toString()];
     final forgotten = [
       for (final r in await db.select(db.radios).get())
@@ -845,6 +853,27 @@ class MeshStore {
       (db.select(db.preferences)..where((p) => p.name.equals(name)))
           .watchSingleOrNull()
           .map((r) => r?.value);
+
+  // Drafts
+
+  static const _draftPrefix = 'draft.';
+
+  /// Text typed in [conversation] but not sent, or null.
+  Future<String?> draft(Conversation conversation) async {
+    final text = await preference('$_draftPrefix${conversation.key}');
+    return (text == null || text.isEmpty) ? null : text;
+  }
+
+  /// Keeps [text] as [conversation]'s draft; blank text clears it.
+  Future<void> saveDraft(Conversation conversation, String text) =>
+      text.trim().isEmpty
+      ? clearDraft(conversation)
+      : setPreference('$_draftPrefix${conversation.key}', text);
+
+  /// Forgets [conversation]'s draft.
+  Future<void> clearDraft(Conversation conversation) => (db.delete(
+    db.preferences,
+  )..where((p) => p.name.equals('$_draftPrefix${conversation.key}'))).go();
 
   // Traces
 

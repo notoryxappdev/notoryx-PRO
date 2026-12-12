@@ -1561,5 +1561,12 @@
   "clearAllChats": "Vymazať všetky čety",
   "clearAllChatsConfirm": "Vymazať všetky správy v tomto telefóne a zabudnúť nepripojené rádiá s ich kanálmi a uzlami? Nastavenia zostanú. Nedá sa to vrátiť.",
   "wifiAutoReconnect": "Znovu pripájať Wi-Fi rádiá",
-  "wifiAutoReconnectHelp": "Pri otvorení aplikácie sa znova pripojí k použitým Wi-Fi rádiám. Odpojiť rádio zabudne."
+  "wifiAutoReconnectHelp": "Pri otvorení aplikácie sa znova pripojí k použitým Wi-Fi rádiám. Odpojiť rádio zabudne.",
+  "retriesTitle": "Opakovanie správ",
+  "retriesDirect": "Po trase",
+  "retriesDirectHelp": "Pokusy po známej trase pred prepnutím na flood.",
+  "retriesFlood": "Cez flood",
+  "retriesFloodHelp": "Ďalšie pokusy do celej siete, ak trasa zlyhá. 0 vypne flood.",
+  "retriesNote": "Platí pre nové správy. Správa, ktorá sa už odosiela, si ponechá svoj plán.",
+  "retriesReset": "Obnoviť predvolené"
 }

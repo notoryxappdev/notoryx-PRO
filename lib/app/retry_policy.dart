@@ -7,6 +7,18 @@
 /// adds [meshtasticResends] fresh sends after a "no acknowledgement" failure
 /// and gives up after [meshtasticTimeout] without any news.
 class RetryPolicy {
+  /// Preference holding the person's [directAttempts].
+  static const prefDirect = 'retry.directAttempts';
+
+  /// Preference holding the person's [floodAttempts].
+  static const prefFlood = 'retry.floodAttempts';
+
+  /// Range offered for [directAttempts]: at least the first send.
+  static const directRange = (min: 1, max: 10);
+
+  /// Range offered for [floodAttempts]: none means no flood fallback.
+  static const floodRange = (min: 0, max: 5);
+
   const RetryPolicy({
     this.directAttempts = 3,
     this.floodAttempts = 2,
@@ -22,6 +34,22 @@ class RetryPolicy {
   final Duration extraWait;
   final int meshtasticResends;
   final Duration meshtasticTimeout;
+
+  /// This policy with other attempt counts, kept in their ranges.
+  RetryPolicy withAttempts({int? direct, int? flood}) => RetryPolicy(
+    directAttempts: (direct ?? directAttempts).clamp(
+      directRange.min,
+      directRange.max,
+    ),
+    floodAttempts: (flood ?? floodAttempts).clamp(
+      floodRange.min,
+      floodRange.max,
+    ),
+    minWait: minWait,
+    extraWait: extraWait,
+    meshtasticResends: meshtasticResends,
+    meshtasticTimeout: meshtasticTimeout,
+  );
 
   /// How long to wait for an acknowledgement after one MeshCore attempt.
   Duration waitFor(int radioTimeoutMs) {

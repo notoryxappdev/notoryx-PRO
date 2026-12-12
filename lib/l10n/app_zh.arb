@@ -1561,5 +1561,12 @@
   "clearAllChats": "清除所有聊天",
   "clearAllChatsConfirm": "删除此手机上的所有消息，并忘记未连接的电台及其频道和节点？设置会保留。此操作无法撤销。",
   "wifiAutoReconnect": "重新连接 Wi-Fi 电台",
-  "wifiAutoReconnectHelp": "打开应用时重新连接用过的 Wi-Fi 电台。断开连接会忘记该电台。"
+  "wifiAutoReconnectHelp": "打开应用时重新连接用过的 Wi-Fi 电台。断开连接会忘记该电台。",
+  "retriesTitle": "消息重试",
+  "retriesDirect": "沿路由",
+  "retriesDirectHelp": "切换到泛洪前沿已知路由尝试的次数。",
+  "retriesFlood": "泛洪",
+  "retriesFloodHelp": "路由失败时向整个网状网络额外发送的次数。0 表示关闭泛洪。",
+  "retriesNote": "适用于新消息。正在发送的消息保持原有计划。",
+  "retriesReset": "恢复默认"
 }

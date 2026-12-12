@@ -39,10 +39,11 @@ class AppController extends ChangeNotifier {
     this.links = const LinkFactory(),
     ConnectionLog? log,
     this.retryDelays,
-    this.retries = const RetryPolicy(),
+    RetryPolicy retries = const RetryPolicy(),
     Notifier? notifier,
     this.statsSender,
-  }) : log = log ?? ConnectionLog(),
+  }) : _retries = retries,
+       log = log ?? ConnectionLog(),
        alerts = notifier == null
            ? null
            : MessageAlerts(store: store, notifier: notifier),
@@ -70,7 +71,37 @@ class AppController extends ChangeNotifier {
   final StatsSender? statsSender;
 
   /// Delivery retry settings for every connection.
-  final RetryPolicy retries;
+  RetryPolicy get retries => _retries;
+  RetryPolicy _retries;
+
+  /// Applies the retry counts the person saved, if any.
+  Future<void> loadRetries() async {
+    final direct = await store.preference(RetryPolicy.prefDirect);
+    final flood = await store.preference(RetryPolicy.prefFlood);
+    _applyRetries(
+      _retries.withAttempts(
+        direct: int.tryParse(direct ?? ''),
+        flood: int.tryParse(flood ?? ''),
+      ),
+    );
+  }
+
+  /// Saves new retry counts and applies them to every radio. Messages
+  /// already being sent keep the plan they started with.
+  Future<void> setRetries({int? direct, int? flood}) async {
+    final next = _retries.withAttempts(direct: direct, flood: flood);
+    _applyRetries(next);
+    await store.setPreference(RetryPolicy.prefDirect, '${next.directAttempts}');
+    await store.setPreference(RetryPolicy.prefFlood, '${next.floodAttempts}');
+  }
+
+  void _applyRetries(RetryPolicy policy) {
+    _retries = policy;
+    for (final c in _connections.values) {
+      c.retries = policy;
+    }
+  }
+
   final Map<String, RadioConnection> _connections = {};
 
   /// Read-only MQTT feeds.

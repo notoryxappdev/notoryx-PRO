@@ -35,6 +35,7 @@ Future<void> main() async {
   final theme = await ThemeChoice.load(store);
   final lock = await LockSettings.load(store);
   final app = AppController(store: store, notifier: notifier);
+  await app.loadRetries();
   // Started here rather than by a screen, so it records from launch.
   await app.timeline.start();
   runApp(
