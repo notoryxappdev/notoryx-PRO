@@ -123,6 +123,25 @@ void main() {
       await app.shutdown();
     });
 
+    test('new retry counts apply to the next message', () async {
+      final link = ScriptedMeshCoreLink(responder: companion());
+      final (app, c) = await connect(link, mcTarget);
+      await app.setRetries(direct: 1, flood: 0);
+      expect(c.retries.directAttempts, 1);
+      expect(c.retries.floodAttempts, 0);
+      // Waits stay as they were; only the counts change.
+      expect(c.retries.minWait, fast.minWait);
+      final id = await c.sendText(DirectConversation(c.radio!.id, peer), 'hi');
+      final m = await waitForMessage(store, id, (m) => m.delivery is Failed);
+      expect(m.message.attempts, 1);
+      expect(
+        link.commands.where((cmd) => cmd.first == Cmd.sendText),
+        hasLength(1),
+        reason: 'no flood tries when flood is 0',
+      );
+      await app.shutdown();
+    });
+
     test("an earlier attempt's ack still counts as delivered", () async {
       final link = ScriptedMeshCoreLink(responder: companion());
       final (app, c) = await connect(link, mcTarget);

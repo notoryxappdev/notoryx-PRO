@@ -3821,5 +3821,12 @@
   "clearAllChats": "Clear all chats",
   "clearAllChatsConfirm": "Delete every message on this phone and forget radios that aren't connected now, with their channels and nodes? Settings stay. This can't be undone.",
   "wifiAutoReconnect": "Reconnect Wi-Fi radios",
-  "wifiAutoReconnectHelp": "Reconnect the Wi-Fi radios you used when the app opens. Disconnect forgets a radio."
+  "wifiAutoReconnectHelp": "Reconnect the Wi-Fi radios you used when the app opens. Disconnect forgets a radio.",
+  "retriesTitle": "Message retries",
+  "retriesDirect": "Along the route",
+  "retriesDirectHelp": "Tries along the known route before switching to flood.",
+  "retriesFlood": "By flood",
+  "retriesFloodHelp": "Extra tries sent to the whole mesh if the route fails. 0 turns flood off.",
+  "retriesNote": "Applies to new messages. A message already being sent keeps its plan.",
+  "retriesReset": "Reset to defaults"
 }

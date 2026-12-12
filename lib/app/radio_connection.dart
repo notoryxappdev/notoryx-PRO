@@ -86,8 +86,9 @@ abstract class RadioConnection extends ChangeNotifier {
   final MeshStore store;
   final ConnectionLog log;
 
-  /// How hard to try delivering direct messages.
-  final RetryPolicy retries;
+  /// How hard to try delivering direct messages. Changing it affects the
+  /// next message; one already being sent keeps its plan.
+  RetryPolicy retries;
   late final LinkSupervisor supervisor;
   late final StreamSubscription<SupervisorStatus> _statusSub;
   Radio? _radio;

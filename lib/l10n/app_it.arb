@@ -1561,5 +1561,12 @@
   "clearAllChats": "Cancella tutte le chat",
   "clearAllChatsConfirm": "Eliminare tutti i messaggi su questo telefono e dimenticare le radio non connesse, con i loro canali e nodi? Le impostazioni restano. Non si può annullare.",
   "wifiAutoReconnect": "Riconnetti radio Wi-Fi",
-  "wifiAutoReconnectHelp": "Riconnette all'apertura dell'app le radio Wi-Fi usate. Disconnetti dimentica la radio."
+  "wifiAutoReconnectHelp": "Riconnette all'apertura dell'app le radio Wi-Fi usate. Disconnetti dimentica la radio.",
+  "retriesTitle": "Tentativi di invio",
+  "retriesDirect": "Lungo il percorso",
+  "retriesDirectHelp": "Tentativi lungo il percorso noto prima di passare al flood.",
+  "retriesFlood": "Via flood",
+  "retriesFloodHelp": "Tentativi extra inviati a tutta la mesh se il percorso fallisce. 0 disattiva il flood.",
+  "retriesNote": "Vale per i nuovi messaggi. Un messaggio già in invio mantiene il suo piano.",
+  "retriesReset": "Ripristina predefiniti"
 }

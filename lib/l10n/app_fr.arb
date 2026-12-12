@@ -1561,5 +1561,12 @@
   "clearAllChats": "Effacer toutes les discussions",
   "clearAllChatsConfirm": "Supprimer tous les messages de ce téléphone et oublier les radios non connectées, avec leurs canaux et nœuds ? Les réglages sont conservés. Action irréversible.",
   "wifiAutoReconnect": "Reconnecter les radios Wi-Fi",
-  "wifiAutoReconnectHelp": "Reconnecte les radios Wi-Fi utilisées à l'ouverture de l'app. Déconnecter oublie la radio."
+  "wifiAutoReconnectHelp": "Reconnecte les radios Wi-Fi utilisées à l'ouverture de l'app. Déconnecter oublie la radio.",
+  "retriesTitle": "Nouvelles tentatives",
+  "retriesDirect": "Par la route",
+  "retriesDirectHelp": "Essais par la route connue avant de passer en inondation.",
+  "retriesFlood": "Par inondation",
+  "retriesFloodHelp": "Essais supplémentaires envoyés à tout le maillage si la route échoue. 0 désactive l'inondation.",
+  "retriesNote": "S'applique aux nouveaux messages. Un message déjà en cours d'envoi garde son plan.",
+  "retriesReset": "Rétablir les valeurs par défaut"
 }

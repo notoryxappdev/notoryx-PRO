@@ -10,6 +10,7 @@ import 'package:notoryx_pro/radio/radio.dart';
 import 'package:notoryx_pro/store/mesh_store.dart';
 import 'package:notoryx_pro/ui/app.dart';
 import 'package:notoryx_pro/ui/conversation_screen.dart';
+import 'package:notoryx_pro/ui/message_retries_sheet.dart';
 import 'package:notoryx_pro/ui/diagnostics_screen.dart';
 import 'package:notoryx_pro/ui/topology_screen.dart';
 import 'package:notoryx_pro/ui/verify_screen.dart';
@@ -633,6 +634,88 @@ void main() {
     await settle(tester);
     expect(find.text('héllo'), findsOneWidget);
     expect(link.sent.last.packet!.channel, 1);
+    await tearDownApp(tester, app);
+  });
+
+  testWidgets('an unsent message is kept as a draft until it is sent', (
+    tester,
+  ) async {
+    final link = ScriptedMeshtasticLink();
+    final app = AppController(
+      store: MeshStore.memory(),
+      links: FakeLinks(link),
+    );
+    await tester.runAsync(
+      () => app.connect(
+        const TcpTarget(host: 'node', protocol: RadioProtocol.meshtastic),
+      ),
+    );
+    final conversation = ChannelConversation(mt, 1);
+    Widget screen() => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: ConversationScreen(
+        app: app,
+        conversation: conversation,
+        title: 'Trail',
+      ),
+    );
+    await tester.pumpWidget(screen());
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'back at camp by six');
+    await tester.pump();
+
+    // Leaving straight away still saves it.
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+    expect(
+      await tester.runAsync(() => app.store.draft(conversation)),
+      'back at camp by six',
+    );
+
+    await tester.pumpWidget(screen());
+    await settle(tester);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'back at camp by six',
+    );
+
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    expect(await tester.runAsync(() => app.store.draft(conversation)), isNull);
+    await tearDownApp(tester, app);
+  });
+
+  testWidgets('message retries sheet saves its counts', (tester) async {
+    final app = AppController(store: MeshStore.memory());
+    await tester.runAsync(() => app.setRetries(direct: 6, flood: 1));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => MessageRetriesSheet.show(context, app),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Message retries'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('retries-reset')));
+    await settle(tester);
+    expect(app.retries.directAttempts, 3);
+    expect(app.retries.floodAttempts, 2);
+    expect(
+      await tester.runAsync(() => app.store.preference('retry.directAttempts')),
+      '3',
+    );
     await tearDownApp(tester, app);
   });
 }

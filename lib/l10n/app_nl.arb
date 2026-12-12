@@ -1561,5 +1561,12 @@
   "clearAllChats": "Alle chats wissen",
   "clearAllChatsConfirm": "Alle berichten op deze telefoon verwijderen en niet-verbonden radio's met hun kanalen en nodes vergeten? Instellingen blijven. Dit kan niet ongedaan worden gemaakt.",
   "wifiAutoReconnect": "Wifi-radio's opnieuw verbinden",
-  "wifiAutoReconnectHelp": "Verbindt bij het openen van de app opnieuw met de gebruikte wifi-radio's. Loskoppelen vergeet een radio."
+  "wifiAutoReconnectHelp": "Verbindt bij het openen van de app opnieuw met de gebruikte wifi-radio's. Loskoppelen vergeet een radio.",
+  "retriesTitle": "Herhaalpogingen",
+  "retriesDirect": "Via de route",
+  "retriesDirectHelp": "Pogingen via de bekende route voordat naar flood wordt overgeschakeld.",
+  "retriesFlood": "Via flood",
+  "retriesFloodHelp": "Extra pogingen naar het hele mesh als de route faalt. 0 zet flood uit.",
+  "retriesNote": "Geldt voor nieuwe berichten. Een bericht dat al wordt verzonden houdt zijn plan.",
+  "retriesReset": "Standaard herstellen"
 }

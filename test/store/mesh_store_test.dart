@@ -318,4 +318,39 @@ void main() {
     expect(seen.first, 0);
     expect(seen.last, 1);
   });
+
+  group('drafts', () {
+    final dm = DirectConversation(mt, NodeKey.meshtastic(7));
+    final ch = ChannelConversation(mc, 3);
+
+    test('kept per conversation; blank text clears it', () async {
+      expect(await store.draft(dm), isNull);
+      await store.saveDraft(dm, 'on my way');
+      await store.saveDraft(ch, 'net check');
+      expect(await store.draft(dm), 'on my way');
+      expect(await store.draft(ch), 'net check');
+      await store.saveDraft(dm, '   ');
+      expect(await store.draft(dm), isNull);
+      expect(await store.preference('draft.${dm.key}'), isNull);
+      expect(await store.draft(ch), 'net check');
+    });
+
+    test('deleting a conversation forgets its draft', () async {
+      await store.saveDraft(dm, 'a');
+      await store.saveDraft(ch, 'b');
+      await store.deleteConversation(dm);
+      expect(await store.draft(dm), isNull);
+      expect(await store.draft(ch), 'b');
+    });
+
+    test('clearing all chats forgets every draft, not settings', () async {
+      await store.saveDraft(dm, 'a');
+      await store.saveDraft(ch, 'b');
+      await store.setPreference('drafty', 'keep');
+      await store.clearAllChats(keepRadios: {mc, mt});
+      expect(await store.draft(dm), isNull);
+      expect(await store.draft(ch), isNull);
+      expect(await store.preference('drafty'), 'keep');
+    });
+  });
 }

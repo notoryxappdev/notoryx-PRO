@@ -620,7 +620,7 @@ class Composer extends StatefulWidget {
   final Conversation conversation;
   final MeshStore store;
 
-  /// Text to start with.
+  /// Text to start with; without it, the conversation's saved draft.
   final String? draft;
 
   @override
@@ -631,8 +631,39 @@ class _ComposerState extends State<Composer> {
   late final _controller = TextEditingController(text: widget.draft);
   bool _sending = false;
 
+  /// Saves the draft shortly after typing stops, so it survives the app
+  /// being closed.
+  Timer? _saveDraft;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.draft == null) unawaited(_loadDraft());
+    _controller.addListener(_draftChanged);
+  }
+
+  Future<void> _loadDraft() async {
+    final saved = await widget.store.draft(widget.conversation);
+    // Typing already started wins over the saved text.
+    if (saved != null && mounted && _controller.text.isEmpty) {
+      _controller.text = saved;
+    }
+  }
+
+  void _draftChanged() {
+    _saveDraft?.cancel();
+    _saveDraft = Timer(const Duration(seconds: 1), _storeDraft);
+  }
+
+  void _storeDraft() =>
+      unawaited(widget.store.saveDraft(widget.conversation, _controller.text));
+
   @override
   void dispose() {
+    if (_saveDraft?.isActive ?? false) {
+      _saveDraft!.cancel();
+      _storeDraft();
+    }
     _controller.dispose();
     super.dispose();
   }

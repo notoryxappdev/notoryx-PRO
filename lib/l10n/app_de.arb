@@ -1561,5 +1561,12 @@
   "clearAllChats": "Alle Chats löschen",
   "clearAllChatsConfirm": "Alle Nachrichten auf diesem Telefon löschen und nicht verbundene Funkgeräte samt Kanälen und Knoten vergessen? Einstellungen bleiben erhalten. Dies kann nicht rückgängig gemacht werden.",
   "wifiAutoReconnect": "WLAN-Funkgeräte neu verbinden",
-  "wifiAutoReconnectHelp": "Verbindet beim Öffnen der App erneut mit den genutzten WLAN-Funkgeräten. Trennen vergisst ein Gerät."
+  "wifiAutoReconnectHelp": "Verbindet beim Öffnen der App erneut mit den genutzten WLAN-Funkgeräten. Trennen vergisst ein Gerät.",
+  "retriesTitle": "Sendewiederholungen",
+  "retriesDirect": "Über die Route",
+  "retriesDirectHelp": "Versuche über die bekannte Route, bevor auf Flood umgeschaltet wird.",
+  "retriesFlood": "Per Flood",
+  "retriesFloodHelp": "Zusätzliche Versuche an das ganze Mesh, wenn die Route scheitert. 0 schaltet Flood aus.",
+  "retriesNote": "Gilt für neue Nachrichten. Eine Nachricht, die gerade gesendet wird, behält ihren Plan.",
+  "retriesReset": "Auf Standard zurücksetzen"
 }

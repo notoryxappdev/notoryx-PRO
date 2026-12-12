@@ -1561,5 +1561,12 @@
   "clearAllChats": "Rensa alla chattar",
   "clearAllChatsConfirm": "Radera alla meddelanden på telefonen och glömma radioenheter som inte är anslutna, med deras kanaler och noder? Inställningarna finns kvar. Det går inte att ångra.",
   "wifiAutoReconnect": "Återanslut Wi-Fi-radioenheter",
-  "wifiAutoReconnectHelp": "Återansluter till de Wi-Fi-radioenheter du använt när appen öppnas. Koppla från glömmer enheten."
+  "wifiAutoReconnectHelp": "Återansluter till de Wi-Fi-radioenheter du använt när appen öppnas. Koppla från glömmer enheten.",
+  "retriesTitle": "Omförsök för meddelanden",
+  "retriesDirect": "Längs rutten",
+  "retriesDirectHelp": "Försök längs den kända rutten innan flood används.",
+  "retriesFlood": "Via flood",
+  "retriesFloodHelp": "Extra försök till hela meshen om rutten misslyckas. 0 stänger av flood.",
+  "retriesNote": "Gäller nya meddelanden. Ett meddelande som redan skickas behåller sin plan.",
+  "retriesReset": "Återställ standard"
 }

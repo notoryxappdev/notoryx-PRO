@@ -1561,5 +1561,12 @@
   "clearAllChats": "Összes csevegés törlése",
   "clearAllChatsConfirm": "Törlöd az összes üzenetet erről a telefonról, és elfelejted a nem csatlakoztatott rádiókat a csatornáikkal és csomópontjaikkal? A beállítások megmaradnak. Ez nem vonható vissza.",
   "wifiAutoReconnect": "Wi-Fi rádiók újracsatlakoztatása",
-  "wifiAutoReconnectHelp": "Az alkalmazás megnyitásakor újracsatlakozik a használt Wi-Fi rádiókhoz. A Leválasztás elfelejti a rádiót."
+  "wifiAutoReconnectHelp": "Az alkalmazás megnyitásakor újracsatlakozik a használt Wi-Fi rádiókhoz. A Leválasztás elfelejti a rádiót.",
+  "retriesTitle": "Üzenet-újrapróbálás",
+  "retriesDirect": "Az útvonalon",
+  "retriesDirectHelp": "Próbálkozások az ismert útvonalon, mielőtt flood módra vált.",
+  "retriesFlood": "Flooddal",
+  "retriesFloodHelp": "További próbák az egész mesh felé, ha az útvonal nem működik. A 0 kikapcsolja a floodot.",
+  "retriesNote": "Az új üzenetekre vonatkozik. A már küldés alatt álló üzenet megtartja a tervét.",
+  "retriesReset": "Alapértékek visszaállítása"
 }

@@ -1561,5 +1561,12 @@
   "clearAllChats": "すべてのチャットを消去",
   "clearAllChatsConfirm": "この端末のすべてのメッセージを削除し、未接続の無線機をチャンネルとノードごと忘れますか？設定は残ります。元に戻せません。",
   "wifiAutoReconnect": "Wi-Fi無線機に再接続",
-  "wifiAutoReconnectHelp": "アプリを開いたときに使用したWi-Fi無線機へ再接続します。切断すると無線機は忘れられます。"
+  "wifiAutoReconnectHelp": "アプリを開いたときに使用したWi-Fi無線機へ再接続します。切断すると無線機は忘れられます。",
+  "retriesTitle": "メッセージの再送",
+  "retriesDirect": "ルート経由",
+  "retriesDirectHelp": "フラッドに切り替える前に既知のルートで試す回数。",
+  "retriesFlood": "フラッド",
+  "retriesFloodHelp": "ルートが失敗したときにメッシュ全体へ送る追加の回数。0でフラッドをオフ。",
+  "retriesNote": "新しいメッセージに適用されます。送信中のメッセージは元の設定のままです。",
+  "retriesReset": "既定値に戻す"
 }

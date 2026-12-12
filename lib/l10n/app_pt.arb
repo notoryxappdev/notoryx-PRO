@@ -1561,5 +1561,12 @@
   "clearAllChats": "Limpar todas as conversas",
   "clearAllChatsConfirm": "Apagar todas as mensagens deste telefone e esquecer os rádios não conectados, com seus canais e nós? As configurações permanecem. Não é possível desfazer.",
   "wifiAutoReconnect": "Reconectar rádios Wi-Fi",
-  "wifiAutoReconnectHelp": "Reconecta os rádios Wi-Fi usados ao abrir o app. Desconectar esquece o rádio."
+  "wifiAutoReconnectHelp": "Reconecta os rádios Wi-Fi usados ao abrir o app. Desconectar esquece o rádio.",
+  "retriesTitle": "Novas tentativas",
+  "retriesDirect": "Pela rota",
+  "retriesDirectHelp": "Tentativas pela rota conhecida antes de passar para inundação.",
+  "retriesFlood": "Por inundação",
+  "retriesFloodHelp": "Tentativas extra enviadas para toda a malha se a rota falhar. 0 desliga a inundação.",
+  "retriesNote": "Aplica-se a novas mensagens. Uma mensagem já em envio mantém o seu plano.",
+  "retriesReset": "Repor predefinições"
 }

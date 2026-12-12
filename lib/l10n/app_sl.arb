@@ -1561,5 +1561,12 @@
   "clearAllChats": "Počisti vse klepete",
   "clearAllChatsConfirm": "Izbrišem vsa sporočila v tem telefonu in pozabim nepovezane radijske postaje z njihovimi kanali in vozlišči? Nastavitve ostanejo. Tega ni mogoče razveljaviti.",
   "wifiAutoReconnect": "Znova poveži Wi-Fi radie",
-  "wifiAutoReconnectHelp": "Ob odprtju aplikacije se znova poveže z uporabljenimi Wi-Fi radii. Prekini povezavo pozabi radio."
+  "wifiAutoReconnectHelp": "Ob odprtju aplikacije se znova poveže z uporabljenimi Wi-Fi radii. Prekini povezavo pozabi radio.",
+  "retriesTitle": "Ponovni poskusi sporočil",
+  "retriesDirect": "Po poti",
+  "retriesDirectHelp": "Poskusi po znani poti pred preklopom na flood.",
+  "retriesFlood": "Prek flooda",
+  "retriesFloodHelp": "Dodatni poskusi v celotno mrežo, če pot odpove. 0 izklopi flood.",
+  "retriesNote": "Velja za nova sporočila. Sporočilo, ki se že pošilja, obdrži svoj načrt.",
+  "retriesReset": "Ponastavi privzeto"
 }
