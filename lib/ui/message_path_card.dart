@@ -96,7 +96,7 @@ class MessagePathCard extends StatelessWidget {
                     final buf = StringBuffer();
                     for (final (label, value) in rows) {
                       buf.writeln('$label: $value');
-                    }  
+                    }
                     Clipboard.setData(
                       ClipboardData(text: buf.toString().trim()),
                     );
