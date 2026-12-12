@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../mesh/diagnostics.dart';
 import '../mesh/model.dart';
@@ -78,9 +79,30 @@ class MessagePathCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.pathCardTitle,
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.pathCardTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy_outlined),
+                  tooltip: l.supportCopy,
+                  iconSize: 20,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    final buf = StringBuffer();
+                    for (final (label, value) in rows) {
+                      buf.writeln('$label: $value');
+                    }
+                    Clipboard.setData(
+                      ClipboardData(text: buf.toString().trim()),
+                    );
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             for (final (label, value) in rows)
