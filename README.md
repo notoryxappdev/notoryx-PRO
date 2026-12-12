@@ -61,12 +61,12 @@ Downloads are published in **[notoryx-PRO-releases](https://github.com/TheLogsAr
 
 Screenshots come from the app's demo mode (pretend radios, made-up names and places) in the default **BLACKOUT** look. They're rendered by `test/screenshots/`; see [Screenshots](#screenshots).
 
-## Status: test 32 (0.32.0), 22 November 2026
+## Status: test 40 (0.40.0), 28 November 2026
 
-The latest build is **[0.32.0 test 32](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.32.0-test.32)** (build 37), a test build for Android, Mac and Windows. It brings the **BLACKOUT** look: BLACKOUT (frost on matte black) as the default theme and the new steel eagle-N app icon on every platform. Seasonal and Pink Overload were retired; anyone who had them picked gets BLACKOUT. Test 32 hasn't been tried on a phone or radio yet.
+The latest build is **[0.40.0 test 40](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.40.0-test.40)** (build 45), a test build for Android, Mac and Windows. It adds canned messages in every message box, a rebuilt unified inbox with unread count, a CLI terminal for MeshCore radios, signal bars on nodes and the map, battery % on nodes, a reachability label, a hop count badge, relay attribution, Who Relays Me, relay paths toggle, a firmware update sheet, scan a contact QR, telemetry subscribe, bulk-clear conversations, cancel send, and region and frequency in the radio list row. Test 40 has not yet been installed or tried on radios.
 
-- **Checked on real hardware:** on a phone with a MeshCore and a Meshtastic radio: SARNEG (word rules, Show/Hide, share QR, coding and decoding on the demo radio, screenshots blocked on SARNEG screens; tests 29 to 31), old wrong MeshCore dates cleared (test 28), quiet ignored MeshCore channel posts and real MeshCore last-heard times (test 27), Back releasing the radio while Home keeps it connected (test 26), range rings and the stale-node badge (tests 24 to 27), and the live Traffic map and map toolbar (test 22). Earlier: connect and send on a test channel, node colours, compass and line of sight, and a moderation report reaching Sentinel.
-- **Not tried on real radios yet:** SARNEG over the air, most features added in tests 14 and 15 (trusted nodes, network diagram, off-route alerts, route picker, nearby repeater test, automations, day replay, node journal, checklists, identity key backup), and ignoring a MeshCore direct message (needs a second sender). They pass the automated tests and CI only. Please report what works.
+- **Checked on real hardware:** tests 32-38 on a phone with a MeshCore and a Meshtastic radio: BLACKOUT look (test 32), SARNEG (word rules, Show/Hide, share QR, coding and decoding on the demo radio, screenshots blocked on SARNEG screens; tests 29-31), SARNEG clipboard cleared even when the app is killed (test 37, one-minute timer test 38). Earlier: connect and send on a test channel, node colours, compass and line of sight, a moderation report reaching Sentinel, range rings, stale-node badge, live Traffic map and map toolbar.
+- **Not tried on real radios yet:** test 34+ features (encrypted by default, coverage mapping, sensor history, follow a node), test 36 (privacy page, support report), test 40 features, most features from tests 14 and 15 (trusted nodes, network diagram, off-route alerts, route picker, nearby repeater test, automations, node journal, checklists, identity key backup). They pass the automated tests and CI only. Please report what works.
 - **Not yet built:** iPhone (needs an Apple developer account), Google Play and the App Store. The Mac build isn't notarized and the Windows build isn't code-signed.
 
 ## Features
@@ -125,14 +125,14 @@ The latest build is **[0.32.0 test 32](https://github.com/TheLogsAreScreaming/no
 
 ## Install
 
-Get the files from the **[latest test build](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.32.0-test.32)**. Each test updates the previous one in place and keeps your messages.
+Get the files from the **[latest test build](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.40.0-test.40)**. Each test updates the previous one in place and keeps your messages.
 
 | File | For |
 |---|---|
-| `NOTORYX-PRO-0.32.0-android-arm64.apk` | Most Android phones (64-bit ARM) |
-| `NOTORYX-PRO-0.32.0-android.apk` | Any Android device (larger) |
-| `NOTORYX-PRO-0.32.0-macos.zip` | Mac (Intel and Apple silicon), macOS 12 or later |
-| `NOTORYX-PRO-0.32.0-windows-x64.zip` | Windows 10 and 11, 64-bit (never run on a real PC yet) |
+| `NOTORYX-PRO-0.40.0-android-arm64.apk` | Most Android phones (64-bit ARM) |
+| `NOTORYX-PRO-0.40.0-android.apk` | Any Android device (larger) |
+| `NOTORYX-PRO-0.40.0-macos.zip` | Mac (Intel and Apple silicon), macOS 12 or later |
+| `NOTORYX-PRO-0.40.0-windows-x64.zip` | Windows 10 and 11, 64-bit (never run on a real PC yet) |
 
 - **Android:** download the APK on the phone, open it and allow installs from your browser or file manager when asked. Builds are signed with the NOTORYX PRO key, certificate SHA-256 `7419F685D2FBFDF533C2EE32034477531E3A414D8574320B079FC913183AFA70`.
 - **Mac:** unzip, then right-click **NOTORYX PRO** → **Open** the first time (the app isn't notarized).
@@ -178,7 +178,7 @@ PNGs land in `build/screenshots/` (`readme/` for the extra README shots, `<size>
 
 ## Privacy
 
-The app has no accounts and no advertising, analytics or crash-reporting SDK. Its developer receives data only if you turn on Community moderation and send a report or appeal. See [docs/PRIVACY.md](docs/PRIVACY.md) and the [privacy policy](https://meshmayhem.org/privacy/notoryx-pro/).
+The app has no accounts, no advertising or crash-reporting SDK and no analytics about how you use it. Its developer receives data only if you turn on Community moderation and send a report or appeal, or turn on Share network stats (off by default: packet counts for the live network numbers on meshmayhem.org, never messages, names or locations). See [docs/PRIVACY.md](docs/PRIVACY.md) and the [privacy policy](https://meshmayhem.org/privacy/notoryx-pro/).
 
 ## License
 

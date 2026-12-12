@@ -74,6 +74,50 @@
       }
     }
   },
+  "fwUpdateButton": "Update firmware",
+  "fwUpdateTitle": "Firmware update",
+  "fwUpdateCurrentVersion": "Version: {version}",
+  "@fwUpdateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "radioPreset": "Preset: {name}",
+  "@radioPreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fwUpdateNoVersion": "unknown",
+  "fwUpdateHint": "Use NOTORYX Forge to flash new firmware over Bluetooth.",
+  "fwUpdateOpenForge": "Open Forge",
+  "cliButton": "Command line",
+  "cliTitle": "Radio command line",
+  "cliHint": "Type a command and press Run.\nCheck 'help' for a list of commands.",
+  "cliInputHint": "Command",
+  "cliRun": "Run",
+  "cliCopyAll": "Copy output",
+  "cliCopied": "Output copied",
+  "cliDestructiveTitle": "Destructive command",
+  "cliDestructiveBody": "'{command}' may erase data or change the radio's identity. Run it anyway?",
+  "@cliDestructiveBody": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "cliRunAnyway": "Run anyway",
+  "radioFrequency": "{freq} MHz",
+  "@radioFrequency": {
+    "placeholders": {
+      "freq": {
+        "type": "String"
+      }
+    }
+  },
   "composerHint": "Message",
   "composerSend": "Send",
   "composerBytes": "{used}/{max}",
@@ -188,6 +232,7 @@
   "yes": "Yes",
   "no": "No",
   "sendAgain": "Send again",
+  "cancelSend": "Cancel send",
   "tabMap": "Map",
   "mapNoPositions": "No positions yet. Nodes appear here when they share their location.",
   "mapFitAll": "Show everything",
@@ -1075,7 +1120,15 @@
   "muteAlways": "Mute until I unmute",
   "mutedLabel": "Muted",
   "markRead": "Mark as read",
+  "clearRead": "Clear read conversations",
+  "clearReadConfirm": "Remove messages from all conversations you have already read? This can't be undone.",
   "markAllRead": "Mark all as read",
+  "scanContact": "Scan contact code",
+  "scanContactNotACard": "Not a contact code.",
+  "scanContactNotFound": "Contact not found in your mesh yet.",
+  "reachTwoWay": "Two-way contact",
+  "reachTheyHeardYou": "They've heard you",
+  "reachNoAnswerYet": "No answer yet",
   "unreadCount": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
   "@unreadCount": {
     "placeholders": {
@@ -1239,6 +1292,14 @@
   "conversationDelete": "Delete conversation",
   "conversationDeleteConfirm": "Delete all messages in {name} from this device? This can't be undone.",
   "@conversationDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conversationDeleteFavourite": "{name} is a favourite. Delete the conversation anyway?",
+  "@conversationDeleteFavourite": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -2576,6 +2637,9 @@
   "privacyCoverage": "Coverage map sharing",
   "privacyCoverageOn": "On: mapped hexagons upload to the NOTORYX coverage map. Change it in Coverage mapping.",
   "privacyCoverageOff": "Off: coverage readings stay on this phone.",
+  "privacyStats": "Share network stats",
+  "@privacyStats": {"description": "Switch on the Privacy page. Off by default."},
+  "privacyStatsDetail": "While on, this app adds up what your radios hear and sends a small summary to meshmayhem.org every 5 minutes for the live network numbers: how many packets, the best signal, the most hops and short scrambled node IDs. Never messages, names or locations. The site sees your IP address. Off: nothing is counted or sent.",
   "privacyFeeds": "MQTT feeds",
   "privacyFeedsDetail": "This phone connects to the internet brokers you added, to listen only. Nothing from your radios is sent. Change it in Radios → MQTT feeds.",
   "privacyBridge": "Mesh bridge",
@@ -2638,6 +2702,14 @@
   "@nodeHeardBy": {
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nodeBattery": "{percent}% battery",
+  "@nodeBattery": {
+    "placeholders": {
+      "percent": {
         "type": "int"
       }
     }
@@ -2762,6 +2834,8 @@
   "trustedOnly": "Trusted only",
   "trustedShowAll": "Show all nodes",
   "trustedEmpty": "No trusted nodes yet. Tap the star on a node to trust it. Radio favorites and verified nodes count too.",
+  "whoRepeatsTitle": "Who relays me",
+  "whoRepeatsEmpty": "No relay hops found yet. Routes appear here once your radios know the path to other nodes.",
   "topologyTitle": "Network diagram",
   "topologyEmpty": "Nothing to draw yet. Nodes appear here once your radios know how many hops away they are.",
   "topologyHint": "You're in the middle and each ring is one more hop. Lines are known MeshCore routes and nodes heard directly; thicker lines carry more routes. Meshtastic doesn't say who relayed, so farther Meshtastic nodes have no lines.",
@@ -3133,6 +3207,8 @@
   },
   "staleAfterTitle": "Mark nodes stale after",
   "staleOff": "Off",
+  "mapAllRoutes": "All relay paths",
+  "mapHopBadges": "Hop badges",
   "mapRangeRings": "Range rings",
   "mapRingsNoPosition": "Your position isn't known yet, so range rings can't be drawn.",
   "ignoreNode": "Ignore",
@@ -3642,5 +3718,108 @@
   "covStopSharing": "Stop sharing",
   "covStopSharingSub": "Nothing more is sent. Readings stay on this phone.",
   "covOpenMap": "Open the coverage map",
-  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room."
+  "contactsFullWarning": "This radio's contact list is full, so it can't add new nodes. Remove some contacts to make room.",
+  "cannedTitle": "Quick messages",
+  "cannedEmpty": "No quick messages yet. Add some to speed up common replies.",
+  "cannedAdd": "Add quick message",
+  "cannedDelete": "Delete",
+  "cannedHint": "Message text",
+  "cannedSave": "Save",
+  "cannedInsert": "Quick messages",
+  "rpCopy": "Copy route",
+  "rpCopyReverse": "Copy reverse route",
+  "rpCopied": "Route copied",
+  "healthTitle": "Mesh health",
+  "healthNoData": "Not enough to go on yet. Connect a radio and let it listen for a while.",
+  "healthIntro": "Worked out on this device from what your radios already reported. Nothing is sent.",
+  "healthScore": "{score} out of 100",
+  "@healthScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "healthGood": "Healthy",
+  "healthFair": "Needs attention",
+  "healthPoor": "Struggling",
+  "healthDelivery": "Direct messages confirmed: {percent}% of {count}",
+  "@healthDelivery": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDeliveryAdvice": "Open a failed message to see why it didn't arrive, or try a new route to that person.",
+  "healthReach": "Nodes heard in the last day: {count}",
+  "@healthReach": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthReachAdvice": "Check the antenna, and that the radio uses the same frequency settings as your area.",
+  "healthRepeaters": "Repeaters in direct range: {count}",
+  "@healthRepeaters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthRepeatersAdvice": "With one repeater or none, a single outage cuts you off. A higher antenna or another repeater helps.",
+  "healthRepeaterSignal": "Best repeater signal: {snr} dB",
+  "@healthRepeaterSignal": {
+    "placeholders": {
+      "snr": {
+        "type": "String"
+      }
+    }
+  },
+  "healthRepeaterSignalAdvice": "A weak link to your nearest repeater loses messages. Move or raise the antenna.",
+  "healthNoise": "Background noise: {dbm} dBm",
+  "@healthNoise": {
+    "placeholders": {
+      "dbm": {
+        "type": "int"
+      }
+    }
+  },
+  "healthNoiseAdvice": "High noise drowns out weak signals. Move the radio away from chargers, screens and other electronics.",
+  "healthChannelLoad": "Channel busy: {percent}% of the time",
+  "@healthChannelLoad": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "healthChannelLoadAdvice": "A crowded channel causes collisions. Send less often, and cut position and telemetry updates.",
+  "healthBattery": "Low battery on nodes you rely on: {count}",
+  "@healthBattery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthBatteryAdvice": "Charge or check them before they drop off the mesh.",
+  "healthQuiet": "Favourites gone quiet: {count}",
+  "@healthQuiet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthQuietAdvice": "They were heard in the last two weeks but not in the last two days.",
+  "clearAllChats": "Clear all chats",
+  "clearAllChatsConfirm": "Delete every message on this phone and forget radios that aren't connected now, with their channels and nodes? Settings stay. This can't be undone.",
+  "wifiAutoReconnect": "Reconnect Wi-Fi radios",
+  "wifiAutoReconnectHelp": "Reconnect the Wi-Fi radios you used when the app opens. Disconnect forgets a radio."
 }

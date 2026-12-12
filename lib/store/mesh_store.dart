@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
+import '../app/reachability.dart';
 import '../mesh/diagnostics.dart';
 import '../mesh/identity.dart';
 import '../mesh/model.dart';
@@ -468,6 +469,66 @@ class MeshStore {
     db.messages,
   )..where((m) => m.conversation.equals(conversation.key))).go();
 
+  /// Removes all messages in conversations that have no unread incoming messages.
+  Future<void> deleteReadConversations() => db.customUpdate(
+    'DELETE FROM messages WHERE conversation IN ('
+    '  SELECT conversation FROM messages GROUP BY conversation'
+    ') AND conversation NOT IN ('
+    '  SELECT m.conversation FROM messages m '
+    '  LEFT JOIN conversation_states s ON s.conversation = m.conversation '
+    '  WHERE m.outgoing = 0 AND m.is_reaction = 0 '
+    '  AND m.id > COALESCE(s.last_read_id, 0)'
+    ')',
+    updates: {db.messages},
+  );
+
+  /// Removes every message, and forgets every radio not in [keepRadios]
+  /// together with its channels, nodes, contacts, telemetry, traces,
+  /// positions, read state and per-radio preferences. App settings, the
+  /// journal, places and verified keys stay.
+  Future<void> clearAllChats({
+    Set<RadioId> keepRadios = const {},
+  }) => db.transaction(() async {
+    await db.delete(db.messages).go();
+    final keep = [for (final r in keepRadios) r.toString()];
+    final forgotten = [
+      for (final r in await db.select(db.radios).get())
+        if (!keep.contains(r.id)) r.id,
+    ];
+    if (forgotten.isEmpty) return;
+    await (db.delete(db.radios)..where((t) => t.id.isIn(forgotten))).go();
+    await (db.delete(db.nodes)..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.channels,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.radioContacts,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.telemetryReadings,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.traceRecords,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    await (db.delete(
+      db.positionReports,
+    )..where((t) => t.radioId.isIn(forgotten))).go();
+    for (final id in forgotten) {
+      await db.customUpdate(
+        'DELETE FROM conversation_states '
+        'WHERE substr(conversation, 1, length(?1) + 1) = ?1 || \'/\'',
+        variables: [Variable.withString(id)],
+        updates: {db.conversationStates},
+      );
+      await db.customUpdate(
+        'DELETE FROM preferences WHERE instr(name, \':\' || ?1 || \':\') > 0 '
+        'OR substr(name, -length(?1) - 1) = \':\' || ?1',
+        variables: [Variable.withString(id)],
+        updates: {db.preferences},
+      );
+    }
+  });
+
   /// The newest message of every conversation, newest first.
   Stream<List<ConversationSummary>> watchConversations() =>
       _conversationsQuery().watch();
@@ -475,6 +536,40 @@ class MeshStore {
   /// One-off version of [watchConversations].
   Future<List<ConversationSummary>> conversations() =>
       _conversationsQuery().get();
+
+  /// Live reachability status for a direct conversation.
+  ///
+  /// Returns [Reachability.twoWay] when we have received at least one
+  /// message from this contact or one of our messages was delivered.
+  /// Returns [Reachability.theyHeardYou] when we have sent at least one
+  /// message that the radio transmitted (sent / flood / relayed / delivered).
+  /// Otherwise returns [Reachability.noAnswerYet].
+  Stream<Reachability> watchReachability(DirectConversation conv) {
+    final key = conv.key;
+    final query = db.customSelect(
+      'SELECT '
+      'MAX(CASE WHEN delivery = ? '
+      "    OR (outgoing = 1 AND delivery = ?) THEN 1 ELSE 0 END) AS tw, "
+      'MAX(CASE WHEN outgoing = 1 AND delivery IN '
+      "    (?,?,?,?) THEN 1 ELSE 0 END) AS hy "
+      'FROM messages WHERE conversation = ? AND is_reaction = 0',
+      variables: [
+        Variable.withString(DeliveryCode.received.name),
+        Variable.withString(DeliveryCode.delivered.name),
+        Variable.withString(DeliveryCode.sent.name),
+        Variable.withString(DeliveryCode.sentFlood.name),
+        Variable.withString(DeliveryCode.relayed.name),
+        Variable.withString(DeliveryCode.delivered.name),
+        Variable.withString(key),
+      ],
+      readsFrom: {db.messages},
+    );
+    return query.watchSingle().map((row) {
+      if ((row.read<int?>('tw') ?? 0) == 1) return Reachability.twoWay;
+      if ((row.read<int?>('hy') ?? 0) == 1) return Reachability.theyHeardYou;
+      return Reachability.noAnswerYet;
+    });
+  }
 
   /// The dedupe key for a received message.
   ///

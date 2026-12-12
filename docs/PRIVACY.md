@@ -1,6 +1,6 @@
 # NOTORYX PRO privacy policy
 
-NOTORYX PRO is a client for LoRa mesh radios (MeshCore and Meshtastic). It has no accounts. Its developer receives data only if you turn on the optional Community moderation feature and send a report or appeal. It contains no advertising, analytics or crash-reporting SDK.
+NOTORYX PRO is a client for LoRa mesh radios (MeshCore and Meshtastic). It has no accounts. Its developer receives data only if you turn on an optional feature that says so below: Community moderation (when you send a report or appeal) or Network stats sharing. Both are off until you turn them on. It contains no advertising or crash-reporting SDK and no analytics about how you use the app.
 
 ## Stored on your phone
 Messages, contacts, channels, node details, telemetry, saved places and settings are kept in the app's private storage. Photos you pick for a node or as a background are copied there too. The app opts out of Android's cloud backup, so this data isn't copied to Google backup. You can choose to encrypt saved messages; the key stays on your phone, and if it is lost the messages can't be recovered.
@@ -13,6 +13,7 @@ Messages, contacts, channels, node details, telemetry, saved places and settings
 - **MQTT feeds:** only if you add a broker, the app connects to the broker you chose and it receives your IP address and connection details.
 - **Sharing and export:** files and text leave the app only when you share or save them yourself. Exports aren't encrypted unless you choose a password-protected backup, and a team setup includes your channel keys.
 - **Community moderation:** off unless you turn it on (menu → Community moderation). While it is on, the app downloads the moderators' advisory ban lists (node IDs and case numbers only) from sentinel-relay.meshmayhem.org every few hours. When you report a node, it sends that node's ID and name, the reason you pick, your optional note and, if you leave it ticked, the one message you reported (at most 280 characters). An appeal sends the case number, your statement and any contact you give. NOTORYX moderators read reports and appeals; your own name, node ID and location are not sent with a report, but the relay receives your IP address. Turning it off deletes the downloaded lists and any unsent reports.
+- **Network stats sharing:** off unless you turn it on (menu → Privacy → Share network stats). While it is on, the app adds up what your connected radios hear and every 5 minutes sends sentinel.meshmayhem.org one small summary for each mesh (MeshCore and Meshtastic apart): how many packets were heard, the best signal, the most hops and a short scrambled ID for each node it could tell apart, so a node heard by several people is counted once. The totals are shown on meshmayhem.org. No message text, names, keys or locations are sent, your own radios are left out, and nothing in a summary identifies you, but the server receives your IP address. It keeps a scrambled form of that address for a day to limit how often one address can send, and the summaries for 30 days. The demo radios are never counted. Turning it off stops the counting and drops anything not yet sent.
 - **Automatic sending:** only if you turn them on, auto-replies and a distress beacon send messages through your radio by themselves. A beacon includes your radio's position when known.
 
 ## Permissions
@@ -29,4 +30,4 @@ The app is not directed at children under 13.
 
 Questions or requests: bastionappsupport@gmail.com
 
-Effective date: November 14, 2026
+Effective date: November 28, 2026
