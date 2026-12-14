@@ -712,6 +712,10 @@ class _ComposerState extends State<Composer> {
     if (c == null || text.isEmpty || _sending) return;
     setState(() => _sending = true);
     _controller.clear();
+    // Don't wait for the typing pause: if the app closes right after a
+    // send, the sent text must not come back as a draft.
+    _saveDraft?.cancel();
+    unawaited(widget.store.clearDraft(widget.conversation));
     try {
       await c.sendText(widget.conversation, text);
     } finally {

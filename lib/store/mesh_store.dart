@@ -428,6 +428,22 @@ class MeshStore {
           .watch()
           .map((rows) => rows.nonNulls.toList());
 
+  /// Direct messages sent since [since], newest first. Unlike
+  /// [watchRecentMessages] a busy channel can't push them out of view.
+  Stream<List<StoredMessage>> watchSentDirectMessages(DateTime since) =>
+      (db.select(db.messages)
+            ..where(
+              (m) =>
+                  m.outgoing.equals(true) &
+                  m.isReaction.equals(false) &
+                  m.conversation.like('%/dm/%') &
+                  m.sentAt.isBiggerOrEqualValue(since),
+            )
+            ..orderBy([(m) => OrderingTerm.desc(m.id)]))
+          .map(_message)
+          .watch()
+          .map((rows) => rows.nonNulls.toList());
+
   /// Messages containing [query] (ignoring case for plain letters), newest
   /// first. Reactions aren't messages anyone would look for.
   Future<List<StoredMessage>> searchMessages(
@@ -474,18 +490,31 @@ class MeshStore {
         await clearDraft(conversation);
       });
 
-  /// Removes all messages in conversations that have no unread incoming messages.
-  Future<void> deleteReadConversations() => db.customUpdate(
-    'DELETE FROM messages WHERE conversation IN ('
-    '  SELECT conversation FROM messages GROUP BY conversation'
-    ') AND conversation NOT IN ('
-    '  SELECT m.conversation FROM messages m '
-    '  LEFT JOIN conversation_states s ON s.conversation = m.conversation '
-    '  WHERE m.outgoing = 0 AND m.is_reaction = 0 '
-    '  AND m.id > COALESCE(s.last_read_id, 0)'
-    ')',
-    updates: {db.messages},
-  );
+  /// Removes all messages in conversations that have no unread incoming
+  /// messages, and those conversations' unsent drafts.
+  Future<void> deleteReadConversations() => db.transaction(() async {
+    const read =
+        'SELECT conversation FROM messages '
+        'WHERE conversation NOT IN ('
+        '  SELECT m.conversation FROM messages m '
+        '  LEFT JOIN conversation_states s ON s.conversation = m.conversation '
+        '  WHERE m.outgoing = 0 AND m.is_reaction = 0 '
+        '  AND m.id > COALESCE(s.last_read_id, 0)'
+        ') GROUP BY conversation';
+    // Drafts first: afterwards the messages that name the conversations
+    // are gone.
+    await db.customUpdate(
+      'DELETE FROM preferences WHERE name IN ('
+      '  SELECT ?1 || conversation FROM ($read)'
+      ')',
+      variables: [Variable.withString(_draftPrefix)],
+      updates: {db.preferences},
+    );
+    await db.customUpdate(
+      'DELETE FROM messages WHERE conversation IN ($read)',
+      updates: {db.messages},
+    );
+  });
 
   /// Removes every message and draft, and forgets every radio not in
   /// [keepRadios] together with its channels, nodes, contacts, telemetry, traces,

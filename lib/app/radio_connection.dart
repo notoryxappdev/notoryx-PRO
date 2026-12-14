@@ -1094,6 +1094,9 @@ class MeshCoreConnection extends RadioConnection {
     while (true) {
       if (await _confirmed(id, acks, retries.waitFor(sent.timeoutMs))) return;
       if (!flooding && directLeft == 0) {
+        // With no flood tries allowed the saved route stays: resetting it
+        // would turn every later message to this contact into a flood.
+        if (floodsLeft <= 0) break;
         log.add('MeshCore ${link.label}', 'no ack on direct path; flooding');
         await session.resetPath(key);
         flooding = true;

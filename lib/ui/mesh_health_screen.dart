@@ -25,7 +25,9 @@ class MeshHealthScreen extends StatelessWidget {
       body: StreamBuilder<List<Node>>(
         stream: app.store.watchAllNodes(),
         builder: (context, nodes) => StreamBuilder<List<StoredMessage>>(
-          stream: app.store.watchRecentMessages(),
+          stream: app.store.watchSentDirectMessages(
+            (now ?? DateTime.now)().subtract(MeshHealth.messageWindow),
+          ),
           builder: (context, messages) {
             if (!nodes.hasData || !messages.hasData) {
               return const Center(child: CircularProgressIndicator());
