@@ -1,0 +1,6 @@
+# Known false positives for check_independence.py, one path:line per row.
+#
+# Standard Flutter widget test setup (view size, pumpWidget with the
+# localization delegates). This test has been here since November 2026; the
+# reference project added a test with the same opening lines in December.
+test/app/demo_test.dart:118
