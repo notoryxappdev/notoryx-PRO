@@ -139,6 +139,11 @@ void main() {
         hasLength(1),
         reason: 'no flood tries when flood is 0',
       );
+      expect(
+        link.commands.where((cmd) => cmd.first == Cmd.resetPath),
+        isEmpty,
+        reason: 'the saved route stays when nothing will flood',
+      );
       await app.shutdown();
     });
 

@@ -98,7 +98,32 @@ class MeshHealth {
     bool heardSince(Node n, Duration d) =>
         n.lastHeard != null && now.difference(n.lastHeard!) <= d;
 
-    final all = nodes.toList();
+    // A node known to two radios is one node: keep the entry heard most
+    // recently, and remember the nearest it was heard by any radio.
+    final byKey = <NodeKey, Node>{};
+    final nearest = <NodeKey, PathFacts>{};
+    for (final n in nodes) {
+      final kept = byKey[n.key];
+      if (kept == null ||
+          (n.lastHeard != null &&
+              (kept.lastHeard == null ||
+                  n.lastHeard!.isAfter(kept.lastHeard!)))) {
+        byKey[n.key] = n;
+      }
+      if (heardSince(n, recent)) {
+        final best = nearest[n.key];
+        final closer =
+            n.path.hops != null &&
+            (best?.hops == null || n.path.hops! < best!.hops!);
+        final sameButLouder =
+            best != null &&
+            n.path.hops == best.hops &&
+            n.path.snr != null &&
+            (best.snr == null || n.path.snr! > best.snr!);
+        if (best == null || closer || sameButLouder) nearest[n.key] = n.path;
+      }
+    }
+    final all = byKey.values.toList();
     final lately = all.where((n) => heardSince(n, recent)).toList();
 
     // Delivery: direct messages that finished one way or the other.
@@ -149,11 +174,18 @@ class MeshHealth {
     );
 
     // Repeaters in direct range.
-    final direct = [
+    final relays = [
       for (final n in lately)
-        if (n.kind == NodeKind.relay && n.path.hops == 0) n,
+        if (n.kind == NodeKind.relay) n,
     ];
-    if (lately.isNotEmpty) {
+    final direct = [
+      for (final n in relays)
+        if (nearest[n.key]?.hops == 0) n,
+    ];
+    // Some radios don't say how far away a repeater is. When none is known
+    // to be direct but one might be, say nothing rather than "none".
+    final mightBeDirect = relays.any((n) => nearest[n.key]?.hops == null);
+    if (lately.isNotEmpty && (direct.isNotEmpty || !mightBeDirect)) {
       findings.add(
         HealthFinding(
           HealthTopic.repeaters,
@@ -167,7 +199,7 @@ class MeshHealth {
         ),
       );
     }
-    final snrs = [for (final n in direct) ?n.path.snr];
+    final snrs = [for (final n in direct) ?nearest[n.key]?.snr];
     if (snrs.isNotEmpty) {
       final best = snrs.reduce((a, b) => a > b ? a : b);
       findings.add(

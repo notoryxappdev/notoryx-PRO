@@ -680,8 +680,9 @@ void main() {
       'back at camp by six',
     );
 
+    // Sending clears it at once, without waiting for the typing pause.
     await tester.tap(find.byTooltip('Send'));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 100));
     await settle(tester);
     expect(await tester.runAsync(() => app.store.draft(conversation)), isNull);
     await tearDownApp(tester, app);

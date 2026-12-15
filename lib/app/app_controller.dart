@@ -157,9 +157,9 @@ class AppController extends ChangeNotifier {
     final existing = _connections[target.address];
     if (existing != null) await disconnect(existing);
     if (!canAddRadio) throw const TooManyRadios(maxRadios);
-    if (target is TcpTarget && !links.pretend) {
-      await savedWifi.remember(target);
-    }
+    // No waiting between the check above and the connection taking its
+    // place in the list below, or several connects started together (the
+    // saved Wi-Fi radios at start-up) would all pass the check.
     final c = RadioConnection.forTarget(
       target,
       store: store,
@@ -199,6 +199,9 @@ class AppController extends ChangeNotifier {
     }
     _connections[target.address] = c;
     notifyListeners();
+    if (target is TcpTarget && !links.pretend) {
+      await savedWifi.remember(target);
+    }
     await bridge.load();
     await c.start();
     return c;

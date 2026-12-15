@@ -75,6 +75,22 @@ void main() {
     );
   });
 
+  test('reconnecting stops at the radio limit', () async {
+    for (final host in ['a', 'b', 'c', 'd']) {
+      await app.connect(node(host));
+    }
+    await app.disconnectAll();
+    await app.connect(node('e'));
+    await app.disconnectAll();
+    expect(await saved(), hasLength(AppController.maxRadios + 1));
+
+    final reopened = AppController(store: store, links: HostLinks());
+    addTearDown(reopened.shutdown);
+    await reopened.reconnectSavedWifi();
+    await pumpEventQueue();
+    expect(reopened.connections, hasLength(AppController.maxRadios));
+  });
+
   test('nothing reconnects when the toggle is off', () async {
     await app.connect(node('a'));
     await app.disconnectAll();

@@ -319,6 +319,31 @@ void main() {
     expect(seen.last, 1);
   });
 
+  test('sent direct messages are found behind a busy channel', () async {
+    final dm = DirectConversation(mc, NodeKey.meshcore('bb' * 32));
+    final ch = ChannelConversation(mc, 0);
+    Message sent(Conversation c, String text, DateTime at) => Message(
+      conversation: c,
+      text: text,
+      outgoing: true,
+      sentAt: at,
+      receivedAt: at,
+      delivery: const Delivered(),
+    );
+    await store.addMessage(
+      sent(dm, 'old', t0.subtract(const Duration(days: 9))),
+    );
+    await store.addMessage(sent(dm, 'recent', t0));
+    await store.addMessage(sent(ch, 'to a channel', t0));
+    for (var i = 0; i < 5; i++) {
+      await store.addMessage(received(ch, 'chatter $i', senderName: 'x'));
+    }
+    final found = await store
+        .watchSentDirectMessages(t0.subtract(const Duration(days: 7)))
+        .first;
+    expect(found.map((m) => m.message.text), ['recent']);
+  });
+
   group('drafts', () {
     final dm = DirectConversation(mt, NodeKey.meshtastic(7));
     final ch = ChannelConversation(mc, 3);
@@ -341,6 +366,23 @@ void main() {
       await store.deleteConversation(dm);
       expect(await store.draft(dm), isNull);
       expect(await store.draft(ch), 'b');
+    });
+
+    test('clearing read chats forgets their drafts only', () async {
+      final other = ChannelConversation(mc, 4);
+      await store.addMessage(received(dm, 'read', from: NodeKey.meshtastic(7)));
+      await store.markRead(dm);
+      await store.addMessage(received(ch, 'unread', senderName: 'x'));
+      await store.saveDraft(dm, 'a');
+      await store.saveDraft(ch, 'b');
+      await store.saveDraft(other, 'c');
+      await store.deleteReadConversations();
+      expect(await store.allMessages(only: dm), isEmpty);
+      expect(await store.allMessages(only: ch), hasLength(1));
+      expect(await store.draft(dm), isNull);
+      expect(await store.draft(ch), 'b');
+      // A draft in a conversation with no messages wasn't cleared: keep it.
+      expect(await store.draft(other), 'c');
     });
 
     test('clearing all chats forgets every draft, not settings', () async {

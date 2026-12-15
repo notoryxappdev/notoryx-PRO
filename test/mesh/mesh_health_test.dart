@@ -144,6 +144,43 @@ void main() {
     expect(find(none, HealthTopic.repeaterSignal), isNull);
   });
 
+  test('repeaters at an unknown distance are not called out of range', () {
+    final h = MeshHealth.assess(
+      nodes: [
+        node('Peak', kind: NodeKind.relay),
+        node('Ann'),
+        node('Bob'),
+      ],
+      messages: const [],
+      samples: const [],
+      now: now,
+    );
+    expect(find(h, HealthTopic.repeaters), isNull);
+    expect(h.score, 100);
+  });
+
+  test('a node known to two radios counts once, by its nearest hearing', () {
+    final peak = node('Peak', kind: NodeKind.relay, hops: 0, snr: 4);
+    final viaOther = Node(
+      key: peak.key,
+      radioId: RadioId.meshcore('ef' * 32),
+      name: 'Peak',
+      kind: NodeKind.relay,
+      lastHeard: now.subtract(const Duration(minutes: 5)),
+      path: const PathFacts(hops: 2),
+    );
+    final h = MeshHealth.assess(
+      nodes: [viaOther, peak, node('Ann'), node('Bob')],
+      messages: const [],
+      samples: const [],
+      now: now,
+    );
+    expect(find(h, HealthTopic.reach)!.count, 3);
+    expect(find(h, HealthTopic.repeaters)!.level, HealthLevel.note);
+    expect(find(h, HealthTopic.repeaters)!.count, 1);
+    expect(find(h, HealthTopic.repeaterSignal)!.value, 4);
+  });
+
   test('noise and channel load take the worst connected radio', () {
     final h = MeshHealth.assess(
       nodes: [node('Ann'), node('Bob'), node('Cy')],
