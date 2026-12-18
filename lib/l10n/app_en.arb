@@ -106,7 +106,9 @@
   "cliDestructiveBody": "'{command}' may erase data or change the radio's identity. Run it anyway?",
   "@cliDestructiveBody": {
     "placeholders": {
-      "command": {"type": "String"}
+      "command": {
+        "type": "String"
+      }
     }
   },
   "cliRunAnyway": "Run anyway",
@@ -551,7 +553,14 @@
   "trustVerifiedSender": "Verified sender",
   "nameClash": "Another node uses this name",
   "nameLookalike": "Name looks like {name}, a node you trust. Check before acting on it.",
-  "@nameLookalike": {"description": "Warning on a message whose sender's name looks like (but isn't) the name of a node the user trusts.", "placeholders": {"name": {"type": "String"}}},
+  "@nameLookalike": {
+    "description": "Warning on a message whose sender's name looks like (but isn't) the name of a node the user trusts.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "channelNotProven": "Channel posts can't prove who sent them.",
   "scanTitle": "Scan a contact code",
   "settings": "Settings",
@@ -2305,9 +2314,7 @@
   "reportHelp": "Fills the message box. You still press Send. Leave out anything you don't know.",
   "reportUse": "Put in message box",
   "beaconTitle": "Distress beacon",
-  "beaconHelp": "Sends an automatic MAYDAY with your position on this conversation, again and again, until you stop it or the time runs out. Use it only in a real emergency, or turn on Practice.",
   "beaconEvery": "Send every",
-  "beaconLasts": "Stop by itself after",
   "beaconNote": "Note (optional)",
   "beaconDrill": "Practice",
   "beaconDrillHelp": "Marks every beacon as a drill.",
@@ -2318,22 +2325,10 @@
   "beaconNoticeDrill": "Practice beacon on",
   "beaconStop": "Stop",
   "beaconStopOk": "Stop and send \"I'm OK\"",
-  "beaconAcknowledged": "Someone acknowledged",
   "beaconMinutes": "{n} min",
   "@beaconMinutes": {
     "placeholders": {
       "n": {
-        "type": "int"
-      }
-    }
-  },
-  "beaconConfirmBody": "Everyone on this conversation will receive it every {every} minutes for up to {lasts} minutes.",
-  "@beaconConfirmBody": {
-    "placeholders": {
-      "every": {
-        "type": "int"
-      },
-      "lasts": {
         "type": "int"
       }
     }
@@ -2631,14 +2626,18 @@
   "encryptConfirmBody": "Export your messages first if you want a backup. Encryption happens the next time the app opens and can't be turned off afterwards. The key stays on this phone, so if the phone's secure storage is reset, the messages can't be recovered.",
   "encryptAction": "Encrypt",
   "privacyTitle": "Privacy",
-  "@privacyTitle": {"description": "Title of the page that lists what can leave the phone."},
+  "@privacyTitle": {
+    "description": "Title of the page that lists what can leave the phone."
+  },
   "privacyIntro": "What can leave this phone, and whether it's on right now. Change each one where it's set up.",
   "privacyLeavesHeader": "Over the internet",
   "privacyCoverage": "Coverage map sharing",
   "privacyCoverageOn": "On: mapped hexagons upload to the NOTORYX coverage map. Change it in Coverage mapping.",
   "privacyCoverageOff": "Off: coverage readings stay on this phone.",
   "privacyStats": "Share network stats",
-  "@privacyStats": {"description": "Switch on the Privacy page. Off by default."},
+  "@privacyStats": {
+    "description": "Switch on the Privacy page. Off by default."
+  },
   "privacyStatsDetail": "While on, this app adds up what your radios hear and sends a small summary to meshmayhem.org every 5 minutes for the live network numbers: how many packets, the best signal, the most hops and short scrambled node IDs. Never messages, names or locations. The site sees your IP address. Off: nothing is counted or sent.",
   "privacyFeeds": "MQTT feeds",
   "privacyFeedsDetail": "This phone connects to the internet brokers you added, to listen only. Nothing from your radios is sent. Change it in Radios → MQTT feeds.",
@@ -2681,7 +2680,9 @@
   "supportTitle": "Support report",
   "supportRow": "App, radio and connection details for a bug report. Nothing personal.",
   "supportHelp": "Read it before you share it. Messages, contacts, positions, keys, names, node IDs and addresses are left out. It stays in English so the developers can read it.",
-  "@supportHelp": {"description": "Shown above the support report text. The report is in English on purpose so developers can read it."},
+  "@supportHelp": {
+    "description": "Shown above the support report text. The report is in English on purpose so developers can read it."
+  },
   "supportClose": "Close",
   "supportCopy": "Copy",
   "supportCopied": "Report copied",
@@ -3129,7 +3130,13 @@
     }
   },
   "trafficLastHop": "Last hop {name}",
-  "@trafficLastHop": {"placeholders": {"name": {"type": "String"}}},
+  "@trafficLastHop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "trafficFlood": "Flood {hops}",
   "@trafficFlood": {
     "placeholders": {
@@ -3828,5 +3835,184 @@
   "retriesFlood": "By flood",
   "retriesFloodHelp": "Extra tries sent to the whole mesh if the route fails. 0 turns flood off.",
   "retriesNote": "Applies to new messages. A message already being sent keeps its plan.",
-  "retriesReset": "Reset to defaults"
+  "retriesReset": "Reset to defaults",
+  "beaconHelpUntil": "Sends an automatic MAYDAY with your position on this conversation, again and again, until someone acknowledges it or you stop it. The gap between beacons grows the longer it runs. It carries on if the app restarts. Use it only in a real emergency, or turn on Practice.",
+  "beaconConfirmUntil": "Everyone on this conversation will receive it, first every {every} minutes, then less often, until someone acknowledges it or you stop it.",
+  "@beaconConfirmUntil": {
+    "placeholders": {
+      "every": {
+        "type": "int"
+      }
+    }
+  },
+  "beaconAckBy": "Acknowledged by {name}. Beacon stopped.",
+  "@beaconAckBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "beaconAckStopped": "Acknowledged. Beacon stopped.",
+  "beaconDismiss": "Dismiss",
+  "beaconNextIn": "Next in {minutes} min",
+  "@beaconNextIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "beaconAckNoticeTitle": "Beacon acknowledged",
+  "safetyTitle": "Safety",
+  "safetyCheckInTitle": "Check in",
+  "safetyCheckInHelp": "One tap sends your status to every trip contact as a direct message, with your radio's position and battery when known.",
+  "safetyStatusOk": "I'm OK",
+  "safetyStatusNeedHelp": "Need help",
+  "safetyStatusPickMeUp": "Pick me up",
+  "safetyStatusAtCamp": "At camp",
+  "safetyStatusDelayed": "Delayed",
+  "safetyStatusHeadingBack": "Heading back",
+  "safetyNoContacts": "Add a trip contact first.",
+  "safetySent": "Sent to {reached} of {total} contacts",
+  "@safetySent": {
+    "placeholders": {
+      "reached": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "safetyNotSent": "Not sent. Connect the radio your trip contacts are on.",
+  "safetyLast": "Last check-in: {label}, {time}",
+  "@safetyLast": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyContactsTitle": "Trip contacts",
+  "safetyAddContact": "Add contact",
+  "safetyContactsFull": "A trip has at most {max} contacts.",
+  "@safetyContactsFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "safetyPickContact": "Choose a contact",
+  "safetyNoNodes": "Connect a radio to see contacts.",
+  "safetyRemove": "Remove",
+  "safetyHeardMessage": "Message at {time}",
+  "@safetyHeardMessage": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyNotHeard": "Nothing heard yet",
+  "safetyOverdue": "Overdue",
+  "safetyTripOn": "Trip running",
+  "safetyTripHelp": "While a trip runs, this phone alerts you when a contact has been silent too long. Nothing extra is transmitted.",
+  "safetyReminder": "Remind me to check in after",
+  "safetyOverdueAfter": "Alert me when a contact is silent for",
+  "safetyOff": "Off",
+  "safetyAskTitle": "Are you OK?",
+  "safetyAskAll": "Ask everyone",
+  "safetyAskHelp": "Sends one request to each trip contact, then shows who has answered.",
+  "safetySweepSummary": "{answered} of {total} answered since {time}",
+  "@safetySweepSummary": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyNoAnswer": "No answer yet",
+  "safetyRequestNotSent": "Request not sent",
+  "safetyAnswered": "Replied at {time}",
+  "@safetyAnswered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "safetySweepClear": "Clear",
+  "safetyAsked": "{name} asked if you are OK. Tap a status to answer.",
+  "@safetyAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyReminderTitle": "Time to check in",
+  "safetyReminderBody": "Open Safety and send a check-in to your trip contacts.",
+  "safetyOverdueTitle": "{name} is overdue",
+  "@safetyOverdueTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyOverdueBody": "Not heard for over {minutes} minutes.",
+  "@safetyOverdueBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "safetyRequestTitle": "{name} asks: are you OK?",
+  "@safetyRequestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyDisclaimer": "Mesh messages can be delayed or lost. This doesn't replace emergency services.",
+  "lockPinTitle": "App PIN",
+  "lockPinHelp": "Unlock with a 4 to 8 digit PIN. Your phone's own unlock still works too.",
+  "lockPinSet": "Set PIN",
+  "lockPinChange": "Change PIN",
+  "lockPinRemove": "Remove PIN",
+  "lockPinEnter": "PIN",
+  "lockPinNew": "New PIN (4 to 8 digits)",
+  "lockPinAgain": "Repeat PIN",
+  "lockPinCurrent": "Current PIN",
+  "lockPinWrong": "Wrong PIN",
+  "lockPinMismatch": "The PINs don't match.",
+  "lockPinInvalid": "Use 4 to 8 digits.",
+  "lockPinUsePhone": "Use phone unlock",
+  "lockContinue": "Continue",
+  "duressTitle": "Duress PIN",
+  "duressHelp": "A second PIN that opens the app as usual and quietly sends an alert. Nothing on screen shows it happened, and what it sends is not kept in the conversation. Replies from your contacts will still appear. Unlock with your own PIN later to see and stop the beacon.",
+  "duressPin": "Duress PIN (4 to 8 digits)",
+  "duressSame": "Must be different from your own PIN.",
+  "duressAction": "When it is used",
+  "duressBeacon": "Start a distress beacon",
+  "duressMessage": "Send one message",
+  "duressTarget": "Send to",
+  "duressNoTarget": "Choose where to send. Until then the duress PIN does nothing.",
+  "duressText": "Message (empty sends an SOS with your position)",
+  "duressRemove": "Remove duress PIN",
+  "duressSaved": "Saved",
+  "duressSave": "Save"
 }

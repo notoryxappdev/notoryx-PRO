@@ -56,12 +56,8 @@ void main() {
               BeaconBanner(app: app),
               Builder(
                 builder: (context) => TextButton(
-                  onPressed: () => showBeaconSheet(
-                    context,
-                    app: app,
-                    connection: c,
-                    conversation: chat,
-                  ),
+                  onPressed: () =>
+                      showBeaconSheet(context, app: app, conversation: chat),
                   child: const Text('go'),
                 ),
               ),

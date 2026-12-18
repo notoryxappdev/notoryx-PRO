@@ -45,7 +45,7 @@ Everything here is merged and in a published test build, but none of it has been
 21. **Meshtastic module settings, fixed position, MeshCore path-hash setting and saved traces** (done, #30–#33).
 22. **Accessibility** (done, #34 and #50–#51): contrast, labels and large text checks, and a published first-pass audit in [docs/ACCESSIBILITY_AUDIT.md](docs/ACCESSIBILITY_AUDIT.md). No screen reader walk-through yet.
 23. **Meshtastic FromNum ID fix** (done, #36): test 4 couldn't connect over Bluetooth because of a typo in one ID. Not yet confirmed on a real radio.
-24. **Eight themes** (done, #37), **restore from export** (#38) and a **real MAYDAY through mute** (#39).
+24. **Themes** (done, #37; seven in the app today), **restore from export** (#38) and a **real MAYDAY through mute** (#39).
 25. **SALUTE and 9-Line reports** (done, #40), a **manually started distress beacon** (#41), **forwarding and scheduled messages** (#42) and **airtime savers** (#43: Plus Codes, paced remote settings).
 26. **Places** (done, #44: GPX, geofences, link planner), **team setup sharing** (#45), **auto-replies** (#46) and **App lock** (#47).
 27. **Optional encryption of saved messages** (done, #49), with Android cloud backup turned off.
@@ -58,10 +58,15 @@ Everything here is merged and in a published test build, but none of it has been
 31. **Windows notifications** and **USB radios on Windows** (done; never run on a Windows PC).
 32. **More languages** (done: 18 in all, machine-written, each needing a native speaker's review).
 33. **Multi-radio polish** from testing (waiting on real-radio tests with more than one radio).
+34. **Tests 29 to 40** (done): SARNEG code words, the BLACKOUT look, encryption of saved messages by default, coverage mapping, sensor history, following a node, the privacy page, the support report, canned messages, the rebuilt inbox, a MeshCore command line, signal bars, Who Relays Me and scanning a contact QR.
+35. **Tests 41 to 45** (done; Android only since test 43): mesh health score, copying a route, reconnecting Wi-Fi radios on start, clearing all chats, preset names, message retry settings, saved drafts and review fixes. Not tried on radios.
+36. **Safety** (in the source after test 45, not in a build yet): a distress beacon that repeats until acknowledged and survives a restart, one tap check-ins that the other NOTORYX apps read, trip contacts with overdue alerts, the "Are you OK?" sweep, and an app PIN with a duress PIN. Tested on demo radios for both meshes only.
+37. **Fix what's broken before adding more**: a pass over everything from tests 34 to 45 on real radios comes before the next round of features.
 
 ## Waiting on the owner
 
-- Real-radio tests of everything above, on Android first, then Mac and Windows.
+- Real-radio tests of everything above, on Android first, then Mac and Windows. The safety features need two radios and a second person, and a real SOS must only be tried as a practice beacon.
+- Mac and Windows builds newer than test 42.
 - Google Play account and its 14-day closed test.
 - Apple developer enrollment, then a notarized Mac download and TestFlight on iPhone. The app has never run on a real iPhone.
 - A decision on the GPL licence before any App Store submission: the Meshtastic protocol definitions are GPL-3.0.

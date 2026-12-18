@@ -33,6 +33,8 @@ import 'notification_settings.dart';
 import 'privacy_screen.dart';
 import 'radios_screen.dart';
 import 'restore_sheet.dart';
+import 'safety_screen.dart';
+import '../app/safety.dart';
 import 'search_screen.dart';
 import 'sentinel_screen.dart';
 import 'backdrop.dart';
@@ -97,6 +99,8 @@ class NotoryxProApp extends StatelessWidget {
               store: app.store,
               auth: auth!,
               startLocked: startLocked,
+              onDuress: () => unawaited(app.triggerDuress()),
+              onRealPin: app.revealBeacon,
               child: child!,
             ),
       onGenerateTitle: (context) => context.l10n.appTitle,
@@ -129,6 +133,7 @@ enum _MenuAction {
   journal,
   checklists,
   sarneg,
+  safety,
   export,
   restore,
   theme,
@@ -252,7 +257,12 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(widget.app.coverage.start());
     unawaited(widget.app.networkStats.start());
     widget.app.geofences?.start();
+    unawaited(widget.app.safety.start());
     unawaited(widget.app.reconnectSavedWifi());
+    // After the first frame, so its notification has words to show.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(widget.app.restoreBeacon()),
+    );
     _bgPref = widget.app.store.watchPreference(AlertPrefs.background).listen((
       v,
     ) {
@@ -273,6 +283,7 @@ class _HomeShellState extends State<HomeShell> {
     widget.app.stopLooks();
     widget.app.responder.stop();
     widget.app.geofences?.stop();
+    widget.app.safety.stop();
     unawaited(_bgPref?.cancel());
     _lifecycle.dispose();
     unawaited(_taps?.cancel());
@@ -281,8 +292,14 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _openFromNotification(String payload) async {
     if (payload == 'geofence') return;
+    if (payload == 'safety') {
+      await widget.navigatorKey?.currentState?.push(
+        MaterialPageRoute<void>(builder: (_) => SafetyScreen(app: widget.app)),
+      );
+      return;
+    }
     if (payload == stopPayload) {
-      await widget.app.beacon.value?.stop();
+      await widget.app.shownBeacon?.stop();
       return;
     }
     final c = MessageAlerts.conversationFor(payload);
@@ -417,6 +434,21 @@ class _HomeShellState extends State<HomeShell> {
       g.describeOffRoute = (node, route, metres) =>
           l.offRouteAlert(node, route, metres);
     }
+    app.beaconNotices = BeaconNotices(
+      title: (drill) => drill ? l.beaconNoticeDrill : l.beaconNoticeReal,
+      body: l.beaconNoticeBody,
+      stop: l.beaconStop,
+      ackTitle: l.beaconAckNoticeTitle,
+      ackBody: (who) => who.isEmpty ? l.beaconAckStopped : l.beaconAckBy(who),
+    );
+    app.safety.texts = SafetyTexts(
+      reminderTitle: l.safetyReminderTitle,
+      reminderBody: l.safetyReminderBody,
+      overdueTitle: l.safetyOverdueTitle,
+      overdueBody: l.safetyOverdueBody,
+      requestTitle: l.safetyRequestTitle,
+      requestBody: l.safetyReminderBody,
+    );
     app.telemetryAlerts
       ..title = l.telemetryAlertNotificationTitle
       ..describe = (node, value, now, limit, above) {
@@ -436,6 +468,14 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(l.appTitle),
         actions: [
+          IconButton(
+            key: const Key('open-safety'),
+            tooltip: l.safetyTitle,
+            icon: const Icon(Icons.health_and_safety_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => SafetyScreen(app: app)),
+            ),
+          ),
           if (_tab == 1)
             IconButton(
               key: const Key('open-health'),
@@ -540,8 +580,12 @@ class _HomeShellState extends State<HomeShell> {
                     store: app.store,
                     auth: widget.auth!,
                     vault: widget.vault,
+                    app: app,
                   ),
                 ),
+              ),
+              _MenuAction.safety => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => SafetyScreen(app: app)),
               ),
               _MenuAction.moderation => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -638,6 +682,11 @@ class _HomeShellState extends State<HomeShell> {
                 key: const Key('menu-checklists'),
                 value: _MenuAction.checklists,
                 child: Text(context.l10n.ckTitle),
+              ),
+              PopupMenuItem(
+                key: const Key('menu-safety'),
+                value: _MenuAction.safety,
+                child: Text(context.l10n.safetyTitle),
               ),
               PopupMenuItem(
                 key: const Key('menu-sarneg'),

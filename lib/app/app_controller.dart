@@ -15,7 +15,12 @@ import 'coverage_sources.dart';
 import 'auto_responder.dart';
 import 'automations.dart';
 import '../mesh/node_look.dart';
+import 'app_lock.dart';
 import 'distress_beacon.dart';
+import 'safety.dart';
+import '../mesh/check_in.dart';
+import '../meshcore/codes.dart' show MeshCoreLimits;
+import '../meshtastic/messages.dart' show meshtasticMaxPayload;
 import 'geofence_alerts.dart';
 import 'hop_naming_service.dart';
 import 'message_alerts.dart';
@@ -296,7 +301,6 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  /// The distress beacon running now, if any.
   /// Each node's chosen colour or photo, kept current while the home
   /// screen is open ([startLooks]).
   final looks = ValueNotifier<Map<String, NodeLook>>(const {});
@@ -313,70 +317,242 @@ class AppController extends ChangeNotifier {
     _looks = null;
   }
 
+  /// The distress beacon running (or acknowledged and still shown), if
+  /// any. One started by the duress PIN is here too: screens must use
+  /// [shownBeacon].
   final beacon = ValueNotifier<DistressBeacon?>(null);
-  RadioConnection? _beaconRadio;
+
+  /// The beacon screens may show: never one the duress PIN started.
+  DistressBeacon? get shownBeacon =>
+      beacon.value?.hidden ?? true ? null : beacon.value;
+
+  /// Words for the beacon's notifications, set by the home screen in the
+  /// app's language. Until then no beacon notification is shown.
+  BeaconNotices? beaconNotices;
 
   /// Notification ID of a running beacon.
   static const beaconNoticeId = 2;
 
-  /// Starts a distress beacon on [conversation]; one at a time.
-  Future<void> startBeacon(
-    RadioConnection connection,
-    Conversation conversation, {
-    required Duration every,
-    required Duration lasts,
-    required String noticeTitle,
-    required String noticeBody,
-    required String noticeStop,
-    String note = '',
-    bool drill = false,
-    bool shortPosition = false,
-  }) async {
-    if (beacon.value != null) return;
-    final b = DistressBeacon(
-      conversation: conversation,
-      every: every,
-      lasts: lasts,
-      note: note,
-      drill: drill,
-      shortPosition: shortPosition,
-      maxBytes: connection.maxTextBytesFor(conversation),
-      incoming: store.incoming,
-      send: (text) async {
-        if (!connections.contains(connection)) {
-          throw StateError('Radio disconnected');
-        }
-        await connection.sendText(conversation, text);
-      },
-      position: () async {
-        final radio = connection.radio;
-        final p =
-            radio?.position ??
-            (radio == null
-                ? null
-                : (await store.node(radio.id, radio.self))?.position);
-        return p == null ? null : (p.latitude, p.longitude);
-      },
+  /// Notification ID of "your beacon was acknowledged".
+  static const beaconAckNoticeId = 3;
+
+  /// Preference the running beacon is saved under.
+  static const beaconPref = 'beacon';
+
+  bool _watchingRadios = false;
+  (Conversation, String)? _duressMessage;
+
+  Future<void> _quietSend(Conversation c, String text, bool hidden) async {
+    final radio = connectionForRadio(c.radioId);
+    if (radio == null || radio.status.phase != SupervisorPhase.connected) {
+      throw StateError('Radio not connected');
+    }
+    final id = await radio.sendText(c, text);
+    // Nothing a duress PIN sends may show up in the conversation.
+    if (hidden) await store.deleteMessage(id);
+  }
+
+  Future<RadioStatus?> _radioStatus(Conversation c) async {
+    final connection = connectionForRadio(c.radioId);
+    final radio = connection?.radio;
+    if (connection == null || radio == null) return null;
+    final self = await store.node(radio.id, radio.self);
+    final p = radio.position ?? self?.position;
+    return (
+      position: p == null ? null : (p.latitude, p.longitude),
+      battery: self?.batteryPercent,
+      maxBytes: connection.maxTextBytesFor(c),
     );
-    b.addListener(() {
-      if (b.active || !identical(beacon.value, b)) return;
-      beacon.value = null;
-      _beaconRadio = null;
-      unawaited(alerts?.notifier.cancel(beaconNoticeId));
-    });
-    beacon.value = b;
-    _beaconRadio = connection;
+  }
+
+  Future<String> _senderName(Message m) async {
+    final from = m.from;
+    if (from == null) return m.senderName ?? '';
+    return (await store.node(m.conversation.radioId, from))?.displayName ??
+        m.senderName ??
+        from.short;
+  }
+
+  Future<void> _saveBeacon(String? saved) =>
+      store.setPreference(beaconPref, saved ?? '');
+
+  /// Sends what is waiting as soon as its radio is connected again.
+  void _radiosChanged() {
+    if (beacon.value case final b? when b.lastFailed) {
+      final radio = connectionForRadio(b.conversation.radioId);
+      if (radio?.status.phase == SupervisorPhase.connected) {
+        unawaited(b.retryNow());
+      }
+    }
+    if (_duressMessage case (final c, final text)?) {
+      final radio = connectionForRadio(c.radioId);
+      if (radio?.status.phase == SupervisorPhase.connected) {
+        _duressMessage = null;
+        unawaited(
+          _quietSend(c, text, true).catchError((Object e) {
+            debugPrint('duress: $e');
+          }),
+        );
+      }
+    }
+  }
+
+  void _watchRadios() {
+    if (_watchingRadios) return;
+    _watchingRadios = true;
+    addListener(_radiosChanged);
+  }
+
+  void _showBeaconNotice(DistressBeacon b) {
+    final n = beaconNotices;
+    if (n == null || b.hidden || !b.active) return;
     unawaited(
       alerts?.notifier.showBeacon(
         id: beaconNoticeId,
-        title: noticeTitle,
-        body: noticeBody,
-        stopLabel: noticeStop,
-        payload: conversation.key,
+        title: n.title(b.drill),
+        body: n.body(b.every.inMinutes),
+        stopLabel: n.stop,
+        payload: b.conversation.key,
       ),
     );
+  }
+
+  void _adoptBeacon(DistressBeacon b) {
+    var toldAck = b.acknowledged;
+    var wasHidden = b.hidden;
+    b.addListener(() {
+      if (!identical(beacon.value, b)) return;
+      if (b.done) {
+        beacon.value = null;
+        unawaited(alerts?.notifier.cancel(beaconNoticeId));
+        return;
+      }
+      if (wasHidden && !b.hidden) {
+        wasHidden = false;
+        _showBeaconNotice(b);
+      }
+      if (b.acknowledged && !toldAck) {
+        toldAck = true;
+        unawaited(alerts?.notifier.cancel(beaconNoticeId));
+        final n = beaconNotices;
+        if (n != null && !b.hidden) {
+          unawaited(
+            alerts?.notifier.show(
+              id: beaconAckNoticeId,
+              title: n.ackTitle,
+              body: n.ackBody(b.acknowledgedBy ?? ''),
+              payload: b.conversation.key,
+            ),
+          );
+        }
+      }
+    });
+    beacon.value = b;
+    _watchRadios();
+    _showBeaconNotice(b);
+  }
+
+  /// Starts a distress beacon on [conversation]; one at a time. It repeats
+  /// until someone acknowledges it or the person stops it, and carries on
+  /// after the app restarts. [hidden] is for the duress PIN: no banner, no
+  /// notification, and nothing left in the conversation.
+  Future<void> startBeacon(
+    Conversation conversation, {
+    required Duration every,
+    String note = '',
+    bool drill = false,
+    bool shortPosition = false,
+    bool hidden = false,
+  }) async {
+    if (beacon.value case final old?) {
+      // A visible start replaces a hidden one, and anything replaces one
+      // that was already acknowledged.
+      if (old.active && !old.hidden) return;
+      await old.stop();
+    }
+    final connection = connectionForRadio(conversation.radioId);
+    late final DistressBeacon b;
+    b = DistressBeacon(
+      conversation: conversation,
+      every: every,
+      note: note,
+      drill: drill,
+      shortPosition: shortPosition,
+      hidden: hidden,
+      maxBytes:
+          connection?.maxTextBytesFor(conversation) ??
+          (conversation.radioId.protocol == RadioProtocol.meshcore
+              ? MeshCoreLimits.maxTextBytes
+              : meshtasticMaxPayload),
+      incoming: store.incoming,
+      send: (text) => _quietSend(conversation, text, b.hidden),
+      position: () async => (await _radioStatus(conversation))?.position,
+      nameOf: _senderName,
+      save: _saveBeacon,
+    );
+    _adoptBeacon(b);
     await b.start();
   }
+
+  /// Brings back the beacon that was running when the app last closed.
+  /// It sends again as soon as its radio is connected.
+  Future<void> restoreBeacon() async {
+    if (beacon.value != null) return;
+    DistressBeacon? b;
+    b = DistressBeacon.restore(
+      await store.preference(beaconPref),
+      incoming: store.incoming,
+      send: (text) => _quietSend(b!.conversation, text, b.hidden),
+      position: () async => (await _radioStatus(b!.conversation))?.position,
+      nameOf: _senderName,
+      save: _saveBeacon,
+    );
+    if (b == null || beacon.value != null) return;
+    _adoptBeacon(b);
+    await b.resume();
+  }
+
+  /// Runs what the duress PIN is set to do, showing nothing.
+  Future<void> triggerDuress() async {
+    final d = await DuressSettings.load(store);
+    final c = d.conversation;
+    if (c == null) return;
+    switch (d.action) {
+      case DuressAction.beacon:
+        if (beacon.value case final b? when b.active) return;
+        await startBeacon(c, every: DistressBeacon.minEvery, hidden: true);
+      case DuressAction.message:
+        final status = await _radioStatus(c);
+        final text = d.text.trim().isNotEmpty
+            ? d.text.trim()
+            : sosText(
+                DateTime.now(),
+                maxBytes: status?.maxBytes ?? 140,
+                position: status?.position,
+                battery: status?.battery,
+              );
+        try {
+          await _quietSend(c, text, true);
+        } on Object catch (e) {
+          // Goes out when the radio is back; see [_radiosChanged].
+          debugPrint('duress: $e');
+          _duressMessage = (c, text);
+          _watchRadios();
+        }
+    }
+  }
+
+  /// Shows a beacon the duress PIN started, once the person's own PIN has
+  /// been typed, so they can stop it.
+  void revealBeacon() => beacon.value?.reveal();
+
+  /// Trip contacts, one tap check-ins and overdue alerts.
+  late final safety = SafetyService(
+    store: store,
+    send: _sendScheduled,
+    status: _radioStatus,
+    notifier: alerts?.notifier,
+  );
 
   /// Reconnects the saved Wi-Fi radios, unless the person turned that off.
   /// Each radio keeps retrying in the background if it can't be reached
@@ -422,7 +598,6 @@ class AppController extends ChangeNotifier {
         .map((e) => e.key)
         .firstOrNull;
     if (key == null) return;
-    if (identical(_beaconRadio, connection)) await beacon.value?.stop();
     _connections.remove(key);
     connection.removeListener(notifyListeners);
     notifyListeners();
@@ -437,7 +612,9 @@ class AppController extends ChangeNotifier {
     responder.stop();
     await timeline.stop();
     await coverage.setMapping(false);
-    await beacon.value?.stop();
+    // Not stopped: a running beacon carries on the next time the app opens.
+    beacon.value?.pause();
+    safety.stop();
     await alerts?.dispose();
     await feeds.stopAll();
     await bridge.stop();
@@ -461,6 +638,7 @@ class AppController extends ChangeNotifier {
     coverage.dispose();
     networkStats.dispose();
     follow.dispose();
+    safety.dispose();
     telemetryAlerts.dispose();
     hopNaming.dispose();
     super.dispose();
@@ -473,4 +651,21 @@ class TooManyRadios implements Exception {
   final int max;
   @override
   String toString() => 'TooManyRadios: at most $max radios';
+}
+
+/// The words for a beacon's notifications, in the app's language.
+class BeaconNotices {
+  const BeaconNotices({
+    required this.title,
+    required this.body,
+    required this.stop,
+    required this.ackTitle,
+    required this.ackBody,
+  });
+
+  final String Function(bool drill) title;
+  final String Function(int everyMinutes) body;
+  final String stop;
+  final String ackTitle;
+  final String Function(String who) ackBody;
 }
