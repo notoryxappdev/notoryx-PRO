@@ -223,6 +223,42 @@ abstract class RadioConnection extends ChangeNotifier {
     return id;
   }
 
+  /// Like [sendText], but throws [SendFailed] when the radio would not
+  /// take the message, for callers that must know. The message is kept,
+  /// marked as failed.
+  Future<int> sendTextChecked(Conversation conversation, String text) async {
+    final radio = _radio;
+    if (radio == null || conversation.radioId != radio.id) {
+      throw StateError('Not connected to ${conversation.radioId}');
+    }
+    final now = DateTime.now();
+    final id = (await store.addMessage(
+      Message(
+        conversation: conversation,
+        text: text,
+        outgoing: true,
+        sentAt: now,
+        receivedAt: now,
+        delivery: const Pending(),
+        from: radio.self,
+      ),
+    ))!;
+    final error = await _transmitSafely(id, conversation, text, now);
+    if (error != null) throw SendFailed(id, error);
+    return id;
+  }
+
+  /// Transmits [text] once without saving it: it never appears in any
+  /// conversation on this phone, and its delivery isn't tracked or
+  /// retried. Throws when the radio would not take it.
+  Future<void> sendUnsaved(Conversation conversation, String text) async {
+    final radio = _radio;
+    if (radio == null || conversation.radioId != radio.id) {
+      throw StateError('Not connected to ${conversation.radioId}');
+    }
+    await transmitUnsaved(conversation, text, DateTime.now());
+  }
+
   /// Sends a failed message again, keeping its place in the conversation.
   Future<void> resend(int id) async {
     final stored = await store.message(id);
@@ -234,7 +270,8 @@ abstract class RadioConnection extends ChangeNotifier {
     await _transmitSafely(id, m.conversation, m.text, m.sentAt);
   }
 
-  Future<void> _transmitSafely(
+  /// Returns what went wrong, or null when the radio took the message.
+  Future<String?> _transmitSafely(
     int id,
     Conversation conversation,
     String text,
@@ -242,10 +279,21 @@ abstract class RadioConnection extends ChangeNotifier {
   ) async {
     try {
       await transmit(id, conversation, text, sentAt);
+      return null;
     } on Object catch (e) {
-      await store.setDelivery(id, Failed(describeError(e)));
+      final error = describeError(e);
+      await store.setDelivery(id, Failed(error));
+      return error;
     }
   }
+
+  /// Protocol-specific sending of one message that is not stored.
+  @protected
+  Future<void> transmitUnsaved(
+    Conversation conversation,
+    String text,
+    DateTime sentAt,
+  );
 
   /// Protocol-specific sending: records the native ID and first state,
   /// then keeps retrying in the background as [retries] says.
@@ -517,6 +565,28 @@ class MeshCoreConnection extends RadioConnection {
         await session.sendChannelText(channel: index, text: text, at: sentAt);
         await store.setAttempts(id, 1);
         await store.setDelivery(id, const Sent());
+    }
+  }
+
+  @override
+  Future<void> transmitUnsaved(
+    Conversation conversation,
+    String text,
+    DateTime sentAt,
+  ) async {
+    switch (conversation) {
+      case DirectConversation(:final node):
+        if (await store.node(conversation.radioId, node) case final n?) {
+          await ensureOnRadio(n);
+        }
+        await session.sendText(
+          publicKey: fromHex(node.native),
+          text: text,
+          at: sentAt,
+          attempt: 0,
+        );
+      case ChannelConversation(:final index):
+        await session.sendChannelText(channel: index, text: text, at: sentAt);
     }
   }
 
@@ -1647,6 +1717,20 @@ class MeshtasticConnection extends RadioConnection {
     }
   }
 
+  @override
+  Future<void> transmitUnsaved(
+    Conversation conversation,
+    String text,
+    DateTime sentAt,
+  ) async {
+    switch (conversation) {
+      case DirectConversation(:final node):
+        await session.sendText(text, to: node.meshtasticNum!);
+      case ChannelConversation(:final index):
+        await session.sendText(text, channel: index);
+    }
+  }
+
   Future<void> _sendDm(
     int id,
     int to,
@@ -1734,4 +1818,15 @@ class ChannelsFull implements Exception {
   const ChannelsFull();
   @override
   String toString() => 'ChannelsFull';
+}
+
+/// The radio would not take a message; it is stored as failed under [id].
+class SendFailed implements Exception {
+  const SendFailed(this.id, this.message);
+
+  final int id;
+  final String message;
+
+  @override
+  String toString() => 'Send failed: $message';
 }

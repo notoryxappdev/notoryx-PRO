@@ -6,7 +6,7 @@
 
 NOTORYX PRO talks to both kinds of radio from the same app: connect a MeshCore companion and a Meshtastic node, and chat, map and manage both from one place.
 
-Downloads are published in **[notoryx-PRO-releases](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases)**, not here.
+Downloads are published in **[notoryx-PRO-releases](https://github.com/notoryxappdev/notoryx-PRO-releases/releases)**, not here.
 
 <table>
   <tr>
@@ -61,12 +61,14 @@ Downloads are published in **[notoryx-PRO-releases](https://github.com/TheLogsAr
 
 Screenshots come from the app's demo mode (pretend radios, made-up names and places) in the default **BLACKOUT** look. They're rendered by `test/screenshots/`; see [Screenshots](#screenshots).
 
-## Status: test 40 (0.40.0), 28 November 2026
+## Status: test 45 (0.45.0), 15 December 2026
 
-The latest build is **[0.40.0 test 40](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.40.0-test.40)** (build 45), a test build for Android, Mac and Windows. It adds canned messages in every message box, a rebuilt unified inbox with unread count, a CLI terminal for MeshCore radios, signal bars on nodes and the map, battery % on nodes, a reachability label, a hop count badge, relay attribution, Who Relays Me, relay paths toggle, a firmware update sheet, scan a contact QR, telemetry subscribe, bulk-clear conversations, cancel send, and region and frequency in the radio list row. Test 40 has not yet been installed or tried on radios.
+The latest build is **[0.45.0 test 45](https://github.com/notoryxappdev/notoryx-PRO-releases/releases/tag/v0.45.0-test.45)** (build 50), a test build for **Android only**. The newest Mac and Windows downloads are **[0.42.0 test 42](https://github.com/notoryxappdev/notoryx-PRO-releases/releases/tag/v0.42.0-test.42)**. Since test 40 the builds added a mesh health score with reasons and what to do about them, copying a route forwards or reversed, a copy button on the message path card, reconnecting Wi-Fi radios when the app opens, clearing all chats, naming every preset that matches the radio's settings, message retry settings and saved drafts, and fixes found while reviewing tests 42 to 44. None of tests 41 to 45 has been tried on radios yet.
+
+**In the source, not yet in a build:** the Safety screen (one tap check-ins, trip contacts, overdue alerts, the "Are you OK?" sweep), a distress beacon that repeats until someone acknowledges it and carries on after a restart, and an app PIN with an optional duress PIN. They pass the automated tests on demo radios for both meshes. They have never run on a phone or a real radio.
 
 - **Checked on real hardware:** tests 32-38 on a phone with a MeshCore and a Meshtastic radio: BLACKOUT look (test 32), SARNEG (word rules, Show/Hide, share QR, coding and decoding on the demo radio, screenshots blocked on SARNEG screens; tests 29-31), SARNEG clipboard cleared even when the app is killed (test 37, one-minute timer test 38). Earlier: connect and send on a test channel, node colours, compass and line of sight, a moderation report reaching Sentinel, range rings, stale-node badge, live Traffic map and map toolbar.
-- **Not tried on real radios yet:** test 34+ features (encrypted by default, coverage mapping, sensor history, follow a node), test 36 (privacy page, support report), test 40 features, most features from tests 14 and 15 (trusted nodes, network diagram, off-route alerts, route picker, nearby repeater test, automations, node journal, checklists, identity key backup). They pass the automated tests and CI only. Please report what works.
+- **Not tried on real radios yet:** test 34+ features (encrypted by default, coverage mapping, sensor history, follow a node), test 36 (privacy page, support report), everything from tests 40 to 45, most features from tests 14 and 15 (trusted nodes, network diagram, off-route alerts, route picker, nearby repeater test, automations, node journal, checklists, identity key backup). They pass the automated tests and CI only. Please report what works.
 - **Not yet built:** iPhone (needs an Apple developer account), Google Play and the App Store. The Mac build isn't notarized and the Windows build isn't code-signed.
 
 ## Features
@@ -107,7 +109,9 @@ The latest build is **[0.40.0 test 40](https://github.com/TheLogsAreScreaming/no
 - Verified senders: QR codes, fingerprints, badges and name-clash warnings.
 - Trusted nodes, identity key backup and a node journal.
 - Ignore a node: its channel posts and messages are saved without a notification.
-- MECP emergency messages with labels in 20 languages, a MAYDAY that gets through mute, and a manually started distress beacon. Emergencies show in neon green.
+- MECP emergency messages with labels in 20 languages and a MAYDAY that gets through mute. Emergencies show in neon green.
+- **Distress beacon** that a person starts by hand. It repeats until someone acknowledges it or you stop it, shows who acknowledged, spaces its repeats further apart the longer it runs (never closer than 5 minutes), and carries on after the app restarts. *(Source only, after test 45.)*
+- **Safety screen:** one tap statuses (I'm OK, Need help, Pick me up, At camp, Delayed, Heading back) sent to up to six trip contacts on either mesh, in the same check-in text the other NOTORYX apps use, so all of them read each other. A trip gives a reminder to check in and an alert on your phone when a contact has been silent too long. **Are you OK?** asks every trip contact at once and shows who has answered. *(Source only, after test 45.)*
 - SALUTE and 9-Line reports, and offline checklists.
 - Community moderation: report a message, a Flagged label and appeals.
 
@@ -121,23 +125,24 @@ The latest build is **[0.40.0 test 40](https://github.com/TheLogsAreScreaming/no
 - Seven looks: **BLACKOUT** (the default: frost on matte black, no accent colour), Blaze, Neon Anarchy, Tactical, Bare Beauty, Okabe-Ito (colour-blind safe) and Night Ops (red on black for night vision). MeshCore red, Meshtastic blue, emergency green and warning red stay readable in every look, and each node can have its own colour or photo.
 - Backgrounds: solid colour, gradient, mesh gradient or your own photo, with frosted glass panels.
 - App lock, optional encryption of saved messages, password-protected backups, restore and team setup sharing.
+- **App PIN and duress PIN** *(source only, after test 45)*: the app lock can also take a 4 to 8 digit PIN. A second, duress PIN opens the app exactly as usual and quietly starts a distress beacon or sends one message to a conversation you chose. Nothing on screen shows it, and what it sends is not kept in the conversation; replies from other people still appear.
 - 18 languages: English, Spanish, French, German, Portuguese, Italian, Dutch, Swedish, Polish, Slovak, Slovenian, Hungarian, Bulgarian, Russian, Ukrainian, Japanese, Korean and Chinese (Simplified). Everything except English is machine-written and needs a native speaker's review.
 
 ## Install
 
-Get the files from the **[latest test build](https://github.com/TheLogsAreScreaming/notoryx-PRO-releases/releases/tag/v0.40.0-test.40)**. Each test updates the previous one in place and keeps your messages.
+Get the files from the **[latest test build](https://github.com/notoryxappdev/notoryx-PRO-releases/releases/tag/v0.45.0-test.45)**. Each test updates the previous one in place and keeps your messages.
 
 | File | For |
 |---|---|
-| `NOTORYX-PRO-0.40.0-android-arm64.apk` | Most Android phones (64-bit ARM) |
-| `NOTORYX-PRO-0.40.0-android.apk` | Any Android device (larger) |
-| `NOTORYX-PRO-0.40.0-macos.zip` | Mac (Intel and Apple silicon), macOS 12 or later |
-| `NOTORYX-PRO-0.40.0-windows-x64.zip` | Windows 10 and 11, 64-bit (never run on a real PC yet) |
+| `NOTORYX-PRO-0.45.0-android-arm64.apk` | Most Android phones (64-bit ARM) |
+| `NOTORYX-PRO-0.45.0-android.apk` | Any Android device (larger) |
+| `NOTORYX-PRO-0.42.0-macos.zip` | Mac (Intel and Apple silicon), macOS 12 or later. From [test 42](https://github.com/notoryxappdev/notoryx-PRO-releases/releases/tag/v0.42.0-test.42), the newest Mac build |
+| `NOTORYX-PRO-0.42.0-windows-x64.zip` | Windows 10 and 11, 64-bit (never run on a real PC yet). From [test 42](https://github.com/notoryxappdev/notoryx-PRO-releases/releases/tag/v0.42.0-test.42), the newest Windows build |
 
 - **Android:** download the APK on the phone, open it and allow installs from your browser or file manager when asked. Builds are signed with the NOTORYX PRO key, certificate SHA-256 `7419F685D2FBFDF533C2EE32034477531E3A414D8574320B079FC913183AFA70`.
 - **Mac:** unzip, then right-click **NOTORYX PRO** → **Open** the first time (the app isn't notarized).
 - **Windows:** unzip and run `notoryx_pro.exe`. If SmartScreen warns, choose **More info** → **Run anyway**.
-- **Check the download:** each release has `SHA256SUMS.txt`.
+- **Check the download:** each release has a `SHA256SUMS` file for each platform.
 
 ## App IDs
 

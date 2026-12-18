@@ -7,6 +7,7 @@ import 'package:notoryx_pro/store/mesh_store.dart';
 import 'package:notoryx_pro/ui/auto_reply_screen.dart';
 import 'package:notoryx_pro/ui/lock_gate.dart';
 import 'package:notoryx_pro/ui/places_screen.dart';
+import 'package:notoryx_pro/ui/safety_screen.dart';
 import 'package:notoryx_pro/ui/theme_screen.dart';
 import 'package:notoryx_pro/ui/themes.dart';
 
@@ -23,6 +24,8 @@ void main() {
     'themes': (a) => ThemeScreen(store: a.store),
     'auto-replies': (a) => AutoReplyScreen(store: a.store),
     'app lock': (a) => LockSettingsScreen(store: a.store, auth: NoAuth()),
+    'safety': (a) => SafetyScreen(app: a),
+    'duress': (a) => DuressScreen(store: a.store, app: a),
   };
 
   Future<void> show(

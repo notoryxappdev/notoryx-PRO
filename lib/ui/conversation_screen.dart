@@ -250,14 +250,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
                 ),
                 child: Text(context.l10n.exportTitle),
               ),
-              if (_ready() case final radio? when app.beacon.value == null)
+              if (_ready() != null && app.shownBeacon == null)
                 PopupMenuItem(
                   key: const Key('beacon-menu'),
                   value: () => unawaited(
                     showBeaconSheet(
                       this.context,
                       app: app,
-                      connection: radio,
                       conversation: conversation,
                     ),
                   ),

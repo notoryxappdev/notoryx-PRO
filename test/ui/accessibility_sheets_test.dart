@@ -33,8 +33,7 @@ typedef Open =
 
 void main() {
   final sheets = <String, Open>{
-    'beacon': (c, a, r, ch) =>
-        showBeaconSheet(c, app: a, connection: r, conversation: ch),
+    'beacon': (c, a, r, ch) => showBeaconSheet(c, app: a, conversation: ch),
     'reports': (c, a, r, ch) => showReportComposer(c, maxBytes: 200),
     'schedule': (c, a, r, ch) => showScheduleSheet(
       c,

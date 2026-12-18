@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
 import '../app/distress_beacon.dart';
-import '../app/radio_connection.dart';
 import '../mesh/model.dart';
 import 'common.dart';
 import 'themes.dart';
@@ -11,28 +10,18 @@ import 'themes.dart';
 Future<void> showBeaconSheet(
   BuildContext context, {
   required AppController app,
-  required RadioConnection connection,
   required Conversation conversation,
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  builder: (_) => _BeaconSheet(
-    app: app,
-    connection: connection,
-    conversation: conversation,
-  ),
+  builder: (_) => _BeaconSheet(app: app, conversation: conversation),
 );
 
 class _BeaconSheet extends StatefulWidget {
-  const _BeaconSheet({
-    required this.app,
-    required this.connection,
-    required this.conversation,
-  });
+  const _BeaconSheet({required this.app, required this.conversation});
 
   final AppController app;
-  final RadioConnection connection;
   final Conversation conversation;
 
   @override
@@ -42,7 +31,6 @@ class _BeaconSheet extends StatefulWidget {
 class _BeaconSheetState extends State<_BeaconSheet> {
   final _note = TextEditingController();
   int _every = 5;
-  int _lasts = 60;
   bool _drill = false;
   bool _short = false;
 
@@ -59,7 +47,7 @@ class _BeaconSheetState extends State<_BeaconSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_drill ? l.beaconConfirmDrill : l.beaconConfirmReal),
-        content: Text(l.beaconConfirmBody(_every, _lasts)),
+        content: Text(l.beaconConfirmUntil(_every)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -75,16 +63,11 @@ class _BeaconSheetState extends State<_BeaconSheet> {
     );
     if (ok != true || !mounted) return;
     await widget.app.startBeacon(
-      widget.connection,
       widget.conversation,
       every: Duration(minutes: _every),
-      lasts: Duration(minutes: _lasts),
       note: _note.text,
       drill: _drill,
       shortPosition: _short,
-      noticeTitle: _drill ? l.beaconNoticeDrill : l.beaconNoticeReal,
-      noticeBody: l.beaconNoticeBody(_every),
-      noticeStop: l.beaconStop,
     );
     navigator.pop();
   }
@@ -132,18 +115,12 @@ class _BeaconSheetState extends State<_BeaconSheet> {
             children: [
               Text(l.beaconTitle, style: text.titleLarge),
               const SizedBox(height: 4),
-              Text(l.beaconHelp),
+              Text(l.beaconHelpUntil),
               choice(
                 l.beaconEvery,
                 const [5, 10, 15],
                 _every,
                 (v) => _every = v,
-              ),
-              choice(
-                l.beaconLasts,
-                const [30, 60, 120, 240],
-                _lasts,
-                (v) => _lasts = v,
               ),
               TextField(
                 controller: _note,
@@ -184,7 +161,9 @@ class _BeaconSheetState extends State<_BeaconSheet> {
   }
 }
 
-/// Shows a running beacon and stops it with one tap.
+/// Shows a running beacon and stops it with one tap. Once someone
+/// acknowledges it, says who, until dismissed. A beacon started by the
+/// duress PIN is never shown.
 class BeaconBanner extends StatelessWidget {
   const BeaconBanner({super.key, required this.app});
 
@@ -198,8 +177,10 @@ class BeaconBanner extends StatelessWidget {
       return ListenableBuilder(
         listenable: beacon,
         builder: (context, _) {
+          if (beacon.hidden || beacon.done) return const SizedBox.shrink();
           final l = context.l10n;
           final g = meshColors(Theme.of(context));
+          final by = beacon.acknowledgedBy;
           return Material(
             color: g.sosContainer,
             child: SafeArea(
@@ -212,14 +193,19 @@ class BeaconBanner extends StatelessWidget {
                     Semantics(
                       liveRegion: true,
                       child: Text(
-                        [
-                          if (beacon.drill)
-                            l.beaconNoticeDrill
-                          else
-                            l.beaconNoticeReal,
-                          l.beaconCount(beacon.sent, beacon.failed),
-                          if (beacon.acknowledged) l.beaconAcknowledged,
-                        ].join(' · '),
+                        by != null
+                            ? (by.isEmpty
+                                  ? l.beaconAckStopped
+                                  : l.beaconAckBy(by))
+                            : [
+                                if (beacon.drill)
+                                  l.beaconNoticeDrill
+                                else
+                                  l.beaconNoticeReal,
+                                l.beaconCount(beacon.sent, beacon.failed),
+                                l.beaconNextIn(beacon.gap.inMinutes),
+                              ].join(' · '),
+                        key: const Key('beacon-status'),
                         style: TextStyle(color: g.onSosContainer),
                       ),
                     ),
@@ -241,7 +227,9 @@ class BeaconBanner extends StatelessWidget {
                             foregroundColor: g.sosContainer,
                           ),
                           onPressed: beacon.stop,
-                          child: Text(l.beaconStop),
+                          child: Text(
+                            by != null ? l.beaconDismiss : l.beaconStop,
+                          ),
                         ),
                       ],
                     ),
