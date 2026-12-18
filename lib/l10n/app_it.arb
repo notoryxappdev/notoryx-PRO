@@ -1641,5 +1641,6 @@
   "duressSaved": "Salvato",
   "duressSave": "Salva",
   "lockPinWait": "Troppi PIN errati. Riprova tra {seconds} s.",
-  "lockPinTryAnother": "Scegli un altro PIN."
+  "lockPinTryAnother": "Scegli un altro PIN.",
+  "duressRevealNote": "Un segnale avviato con il PIN di coercizione resta nascosto. Solo digitando il tuo PIN viene mostrato, così puoi fermarlo. Impronta, volto o sblocco del telefono non lo mostrano."
 }

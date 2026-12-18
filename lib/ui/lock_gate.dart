@@ -735,6 +735,13 @@ class _DuressScreenState extends State<DuressScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(l.duressHelp),
+          const SizedBox(height: 8),
+          // Shown the same whoever opened this screen.
+          Text(
+            l.duressRevealNote,
+            key: const Key('duress-reveal-note'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
           _PinField(
             key: const Key('duress-pin'),

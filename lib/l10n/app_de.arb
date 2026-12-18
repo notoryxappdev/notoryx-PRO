@@ -1641,5 +1641,6 @@
   "duressSaved": "Gespeichert",
   "duressSave": "Speichern",
   "lockPinWait": "Zu viele falsche PINs. Versuche es in {seconds} s erneut.",
-  "lockPinTryAnother": "Wähle eine andere PIN."
+  "lockPinTryAnother": "Wähle eine andere PIN.",
+  "duressRevealNote": "Ein Notsignal, das mit der Zwangs-PIN gestartet wurde, bleibt verborgen. Nur die Eingabe deiner eigenen PIN zeigt es an, damit du es stoppen kannst. Fingerabdruck, Gesicht oder die Entsperrung des Telefons zeigen es nicht."
 }

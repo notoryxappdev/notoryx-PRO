@@ -1641,5 +1641,6 @@
   "duressSaved": "Mentve",
   "duressSave": "Mentés",
   "lockPinWait": "Túl sok hibás PIN. Próbáld újra {seconds} mp múlva.",
-  "lockPinTryAnother": "Válassz másik PIN-kódot."
+  "lockPinTryAnother": "Válassz másik PIN-kódot.",
+  "duressRevealNote": "A kényszer PIN-nel indított jeladó rejtve marad. Csak a saját PIN-kódod beírása jeleníti meg, hogy leállíthasd. Ujjlenyomat, arc vagy a telefon feloldása nem mutatja meg."
 }

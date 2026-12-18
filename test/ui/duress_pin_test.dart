@@ -218,6 +218,11 @@ void main() {
     expect(app.decoy, isTrue, reason: 'and the alarm was raised');
     // It looks as if no duress PIN had ever been set.
     expect(find.byKey(const Key('duress-remove')), findsNothing);
+    // The note about what shows a hidden beacon is the same for everyone.
+    expect(
+      find.textContaining('Only typing your own PIN shows it'),
+      findsOneWidget,
+    );
     await t.enterText(find.byKey(const Key('duress-pin')), '4444');
     await t.tap(find.byKey(const Key('duress-save')));
     await settle(t);
@@ -234,6 +239,9 @@ void main() {
     expect(find.byType(DuressScreen), findsOneWidget);
     expect(app.decoy, isFalse);
     expect(find.byKey(const Key('duress-remove')), findsOneWidget);
+    final note = t.widget<Text>(find.byKey(const Key('duress-reveal-note')));
+    expect(note.data, contains('Only typing your own PIN shows it'));
+    expect(note.data, contains('fingerprint, face or phone unlock'));
     await finish(t);
   });
 
