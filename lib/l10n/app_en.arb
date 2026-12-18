@@ -4024,5 +4024,13 @@
     }
   },
   "lockPinTryAnother": "Choose a different PIN.",
-  "duressRevealNote": "A beacon started by the duress PIN stays hidden. Only typing your own PIN shows it so you can stop it. A fingerprint, face or phone unlock does not show it."
+  "duressRevealNote": "A beacon started by the duress PIN stays hidden. Only typing your own PIN shows it so you can stop it. A fingerprint, face or phone unlock does not show it.",
+  "lockPinWaitMinutes": "Too many wrong PINs. Try again in {minutes} min.",
+  "@lockPinWaitMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

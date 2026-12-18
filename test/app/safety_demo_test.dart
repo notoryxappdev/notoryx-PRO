@@ -287,29 +287,44 @@ void main() {
       },
     );
 
-    test('$mesh demo: a hidden beacon comes back in view after a restart once '
-        'the lock is off or the duress PIN is gone', () async {
+    test('$mesh demo: a restart never brings a hidden beacon into view, '
+        'whatever happened to the lock or the PINs', () async {
       final ch = ChannelConversation(dm.radioId, 0);
       await const LockSettings(on: true).save(store);
-      await (await (await AppPins.create(
+      final pins = await (await AppPins.create(
         '2468',
         iterations: 10,
-      )).withDuress('1357')).save(store);
+      )).withDuress('1357');
+      await pins.save(store);
       await DuressSettings(conversation: ch).save(store);
       await app.triggerDuress();
       expect(app.decoy, isTrue);
-      await app.shutdown();
-      app = await open();
-      await app.restoreBeacon();
-      // Lock on and a duress PIN set: still hidden.
+
+      Future<void> restart() async {
+        await app.shutdown();
+        app = await open();
+        await app.restoreBeacon();
+      }
+
+      await restart();
+      expect(app.beacon.value!.hidden, isTrue);
+      // The lock was turned off (that only takes the phone's own unlock).
+      await const LockSettings().save(store);
+      await restart();
+      expect(app.shownBeacon, isNull);
+      // The PINs were "removed" with the duress PIN.
+      await pins.setAside(store);
+      await restart();
+      expect(app.shownBeacon, isNull);
+      // Even with no PIN left at all.
+      await AppPins.clear(store);
+      await restart();
       expect(app.beacon.value!.hidden, isTrue);
       expect(app.shownBeacon, isNull);
-      await app.shutdown();
-      await const LockSettings().save(store);
-      app = await open();
-      await app.restoreBeacon();
+      // Only this, which the real PIN alone leads to, shows it.
+      app.revealBeacon();
       expect(app.shownBeacon, isNotNull);
-    }, timeout: const Timeout(Duration(seconds: 40)));
+    }, timeout: const Timeout(Duration(seconds: 60)));
 
     test('$mesh demo: with no target the duress PIN does nothing', () async {
       await app.triggerDuress();

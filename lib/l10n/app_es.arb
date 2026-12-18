@@ -1642,5 +1642,6 @@
   "duressSave": "Guardar",
   "lockPinWait": "Demasiados PIN incorrectos. Inténtalo de nuevo en {seconds} s.",
   "lockPinTryAnother": "Elige otro PIN.",
-  "duressRevealNote": "Una baliza iniciada con el PIN de coacción permanece oculta. Solo al escribir tu propio PIN se muestra para que puedas detenerla. La huella, el rostro o el desbloqueo del teléfono no la muestran."
+  "duressRevealNote": "Una baliza iniciada con el PIN de coacción permanece oculta. Solo al escribir tu propio PIN se muestra para que puedas detenerla. La huella, el rostro o el desbloqueo del teléfono no la muestran.",
+  "lockPinWaitMinutes": "Demasiados PIN incorrectos. Inténtalo de nuevo en {minutes} min."
 }

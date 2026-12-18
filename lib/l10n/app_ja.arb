@@ -1642,5 +1642,6 @@
   "duressSave": "保存",
   "lockPinWait": "PINの間違いが多すぎます。{seconds}秒後にもう一度お試しください。",
   "lockPinTryAnother": "別のPINを選んでください。",
-  "duressRevealNote": "強要時 PIN で開始したビーコンは隠れたままです。自分の PIN を入力したときだけ表示され、停止できます。指紋、顔、端末のロック解除では表示されません。"
+  "duressRevealNote": "強要時 PIN で開始したビーコンは隠れたままです。自分の PIN を入力したときだけ表示され、停止できます。指紋、顔、端末のロック解除では表示されません。",
+  "lockPinWaitMinutes": "PINの間違いが多すぎます。{minutes}分後にもう一度お試しください。"
 }

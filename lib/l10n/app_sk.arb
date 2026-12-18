@@ -1642,5 +1642,6 @@
   "duressSave": "Uložiť",
   "lockPinWait": "Príliš veľa nesprávnych PIN kódov. Skúste to znova o {seconds} s.",
   "lockPinTryAnother": "Zvoľte iný PIN.",
-  "duressRevealNote": "Maják spustený kódom PIN pod nátlakom zostáva skrytý. Zobrazí ho iba zadanie vášho vlastného PIN, aby ste ho mohli zastaviť. Odtlačok prsta, tvár ani odomknutie telefónu ho nezobrazia."
+  "duressRevealNote": "Maják spustený kódom PIN pod nátlakom zostáva skrytý. Zobrazí ho iba zadanie vášho vlastného PIN, aby ste ho mohli zastaviť. Odtlačok prsta, tvár ani odomknutie telefónu ho nezobrazia.",
+  "lockPinWaitMinutes": "Príliš veľa nesprávnych PIN kódov. Skúste to znova o {minutes} min."
 }

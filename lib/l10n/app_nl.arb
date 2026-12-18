@@ -1642,5 +1642,6 @@
   "duressSave": "Opslaan",
   "lockPinWait": "Te veel verkeerde pincodes. Probeer het over {seconds} s opnieuw.",
   "lockPinTryAnother": "Kies een andere pincode.",
-  "duressRevealNote": "Een baken dat met de dwangpincode is gestart, blijft verborgen. Alleen door je eigen pincode te typen wordt het getoond, zodat je het kunt stoppen. Vingerafdruk, gezicht of telefoonontgrendeling tonen het niet."
+  "duressRevealNote": "Een baken dat met de dwangpincode is gestart, blijft verborgen. Alleen door je eigen pincode te typen wordt het getoond, zodat je het kunt stoppen. Vingerafdruk, gezicht of telefoonontgrendeling tonen het niet.",
+  "lockPinWaitMinutes": "Te veel verkeerde pincodes. Probeer het over {minutes} min opnieuw."
 }

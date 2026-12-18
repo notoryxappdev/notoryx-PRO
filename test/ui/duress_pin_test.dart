@@ -282,7 +282,7 @@ void main() {
   });
 
   testWidgets('a beacon the duress PIN started comes into view with my own '
-      'PIN in settings, or when the lock is turned off', (t) async {
+      'PIN in settings', (t) async {
     final ch = ChannelConversation(RadioId.meshtastic(1), 0);
     Future<void> hiddenBeacon() => t.runAsync(
       () =>
@@ -302,14 +302,110 @@ void main() {
     expect(app.shownBeacon, isNotNull);
     await t.runAsync(() => app.beacon.value!.stop());
     await finish(t);
+  });
 
+  testWidgets('turning the lock off never shows a hidden beacon: not in the '
+      'same session, not after a restart, not after a phone unlock', (t) async {
+    final ch = ChannelConversation(RadioId.meshtastic(1), 0);
+    Future<bool> lockOn() async =>
+        (await t.runAsync(() => LockSettings.load(store)))!.on;
     await openSettings(t, duressPin: '1357');
-    await hiddenBeacon();
-    expect(app.shownBeacon, isNull);
+    await t.runAsync(
+      () =>
+          app.startBeacon(ch, every: const Duration(minutes: 5), hidden: true),
+    );
+    // Path 1: the duress PIN was typed, then the lock is turned off with
+    // the phone's own unlock.
+    await askPin(t, 'pin-duress', '1357');
+    await t.pageBack();
+    await settle(t);
+    await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const Key('lock-on')));
     await settle(t);
+    expect(await lockOn(), isFalse);
+    expect(app.shownBeacon, isNull);
+    // The app is killed and opened again: still hidden.
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(app.shutdown);
+    app = AppController(store: store);
+    await t.runAsync(app.restoreBeacon);
+    expect(app.beacon.value!.hidden, isTrue);
+    expect(app.shownBeacon, isNull);
+
+    // Path 2: a fresh start (decoy is forgotten), the lock is on, and it is
+    // turned off after the phone's own unlock.
+    await t.runAsync(() => const LockSettings(on: true).save(store));
+    expect(app.decoy, isFalse);
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LockSettingsScreen(store: store, auth: auth, app: app),
+      ),
+    );
+    await settle(t);
+    await t.tap(find.byKey(const Key('lock-on')));
+    await settle(t);
+    expect(await lockOn(), isFalse);
+    expect(app.shownBeacon, isNull);
+    // The PINs are still there for the owner: lock on again, real PIN.
+    await t.tap(find.byKey(const Key('lock-on')));
+    await settle(t);
+    await askPin(t, 'pin-duress', '2468');
     expect(app.shownBeacon, isNotNull);
     await t.runAsync(() => app.beacon.value!.stop());
+    await finish(t);
+  });
+
+  testWidgets('"Remove PIN" with the duress PIN only sets the PINs aside; my '
+      'own PIN brings them and a hidden beacon back', (t) async {
+    final ch = ChannelConversation(RadioId.meshtastic(1), 0);
+    await openSettings(t, duressPin: '1357');
+    await t.runAsync(
+      () =>
+          app.startBeacon(ch, every: const Duration(minutes: 5), hidden: true),
+    );
+    await askPin(t, 'pin-remove', '1357');
+    await settle(t);
+    // To the onlooker the PIN is gone.
+    expect(await t.runAsync(() => AppPins.load(store)), isNull);
+    expect(find.byKey(const Key('pin-remove')), findsNothing);
+    expect(find.text('Set PIN'), findsOneWidget);
+    expect(app.shownBeacon, isNull);
+    // They set a new one: it only replaces the duress PIN.
+    await t.tap(find.byKey(const Key('pin-set')));
+    await settle(t);
+    await newPin(t, '5555');
+    var pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('5555')), PinMatch.duress);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    expect(app.shownBeacon, isNull);
+
+    // Again, and this time the owner sets their own PIN back.
+    await askPin(t, 'pin-remove', '5555');
+    await settle(t);
+    await t.tap(find.byKey(const Key('pin-set')));
+    await settle(t);
+    await newPin(t, '2468');
+    pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    expect(await t.runAsync(() => pins.check('5555')), PinMatch.duress);
+    expect(app.shownBeacon, isNotNull);
+    expect(app.decoy, isFalse);
+    await t.runAsync(() => app.beacon.value!.stop());
+    await finish(t);
+  });
+
+  testWidgets('with the duress PIN, "Change PIN" refuses my own PIN like any '
+      'PIN in use', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-set', '1357');
+    await newPin(t, '2468');
+    expect(find.text('Choose a different PIN.'), findsOneWidget);
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
+    expect(app.decoy, isTrue);
     await finish(t);
   });
 
@@ -338,6 +434,9 @@ void main() {
     await type(t, '2468');
     expect(cover, findsOneWidget);
     expect(real, 0);
+    // The line goes away by itself when the wait is over.
+    await t.pump(const Duration(seconds: 31));
+    expect(find.textContaining('Too many wrong PINs'), findsNothing);
     clock = clock.add(const Duration(seconds: 31));
     await type(t, '2468');
     expect(cover, findsNothing);
@@ -386,5 +485,25 @@ void main() {
     expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
     expect(find.byKey(const Key('duress-remove')), findsOneWidget);
     await finish(t);
+  });
+
+  testWidgets('long waits are shown in minutes', (t) async {
+    late AppLocalizations l;
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) {
+            l = AppLocalizations.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(pinWaitText(l, const Duration(seconds: 30)), contains('30 s'));
+    expect(pinWaitText(l, const Duration(minutes: 2)), contains('120 s'));
+    expect(pinWaitText(l, const Duration(seconds: 121)), contains('3 min'));
+    expect(pinWaitText(l, const Duration(minutes: 15)), contains('15 min'));
   });
 }

@@ -91,19 +91,25 @@ void main() {
     expect(await pins.check('2469'), PinMatch.none);
   });
 
-  test(
-    'wrong PINs are slowed down, and the count survives a restart',
-    () async {
-      final store = MeshStore.memory();
-      addTearDown(store.close);
-      final pins = await (await AppPins.create(
+  group('throttle', () {
+    late MeshStore store;
+    late AppPins pins;
+    late DateTime now;
+    Future<(PinMatch, Duration)> attempt(String pin) =>
+        PinThrottle.attempt(store, pins, pin, now: () => now);
+
+    setUp(() async {
+      store = MeshStore.memory();
+      pins = await (await AppPins.create(
         '2468',
         iterations: 10,
       )).withDuress('1357');
-      var now = DateTime(2026, 3, 1, 8);
-      Future<(PinMatch, Duration)> attempt(String pin) =>
-          PinThrottle.attempt(store, pins, pin, now: () => now);
+      now = DateTime(2026, 3, 1, 8);
+    });
+    tearDown(() => store.close());
 
+    test('wrong PINs are slowed down, and the count survives a '
+        'restart', () async {
       for (var i = 0; i < PinThrottle.free - 1; i++) {
         expect(await attempt('0000'), (PinMatch.none, Duration.zero));
       }
@@ -126,32 +132,85 @@ void main() {
       ));
       now = now.add(const Duration(minutes: 2));
       expect(await attempt('2468'), (PinMatch.real, Duration.zero));
-      expect((await PinThrottle.load(store)).fails, 0);
-    },
-  );
+    });
 
-  test('the duress PIN clears the count just like the real one', () async {
+    test("neither PIN clears the count, so the duress PIN can't buy more "
+        'guesses at the real one', () async {
+      for (var i = 0; i < PinThrottle.free - 1; i++) {
+        await attempt('0000');
+      }
+      expect(await attempt('1357'), (PinMatch.duress, Duration.zero));
+      expect((await PinThrottle.load(store)).fails, PinThrottle.free - 1);
+      expect(await attempt('0000'), (
+        PinMatch.none,
+        const Duration(seconds: 30),
+      ));
+      now = now.add(const Duration(seconds: 31));
+      expect(await attempt('2468'), (PinMatch.real, Duration.zero));
+      // Exactly the same after the real PIN.
+      expect((await PinThrottle.load(store)).fails, PinThrottle.free);
+      expect(await attempt('0000'), (
+        PinMatch.none,
+        const Duration(minutes: 1),
+      ));
+    });
+
+    test('the count starts again after 15 minutes without a wrong '
+        'PIN', () async {
+      for (var i = 0; i < PinThrottle.free - 1; i++) {
+        await attempt('0000');
+      }
+      now = now.add(const Duration(minutes: 16));
+      for (var i = 0; i < PinThrottle.free - 1; i++) {
+        expect(await attempt('0000'), (PinMatch.none, Duration.zero));
+      }
+    });
+
+    test('moving the clock back cannot lock the right PIN out for longer '
+        'than the wait itself', () async {
+      for (var i = 0; i < PinThrottle.free; i++) {
+        await attempt('0000');
+      }
+      // The clock was a day ahead and is corrected: "until" is now far in
+      // the future.
+      now = now.subtract(const Duration(days: 1));
+      final t = await PinThrottle.load(store);
+      expect(t.until!.difference(now), greaterThan(const Duration(hours: 23)));
+      expect(await attempt('2468'), (
+        PinMatch.none,
+        const Duration(seconds: 30),
+      ));
+      // Trying during a wait doesn't extend it.
+      expect((await PinThrottle.load(store)).until, t.until);
+    });
+
+    test('the wait never passes 15 minutes', () {
+      expect(PinThrottle.delayAfter(4), Duration.zero);
+      expect(PinThrottle.delayAfter(5), const Duration(seconds: 30));
+      expect(PinThrottle.delayAfter(7), const Duration(minutes: 2));
+      expect(PinThrottle.delayAfter(40), PinThrottle.longest);
+      final t = PinThrottle(fails: 40, until: DateTime(2030));
+      expect(t.left(DateTime(2026)), PinThrottle.longest);
+    });
+  });
+
+  test('PINs set aside can be put back, and clearing removes them', () async {
     final store = MeshStore.memory();
     addTearDown(store.close);
     final pins = await (await AppPins.create(
       '2468',
       iterations: 10,
     )).withDuress('1357');
-    final now = DateTime(2026, 3, 1, 8);
-    await PinThrottle.attempt(store, pins, '0000', now: () => now);
-    expect(await PinThrottle.attempt(store, pins, '1357', now: () => now), (
-      PinMatch.duress,
-      Duration.zero,
-    ));
-    expect((await PinThrottle.load(store)).fails, 0);
-  });
-
-  test('the wait never passes 15 minutes, whatever the clock says', () {
-    expect(PinThrottle.delayAfter(4), Duration.zero);
-    expect(PinThrottle.delayAfter(5), const Duration(seconds: 30));
-    expect(PinThrottle.delayAfter(7), const Duration(minutes: 2));
-    expect(PinThrottle.delayAfter(40), PinThrottle.longest);
-    final t = PinThrottle(fails: 9, until: DateTime(2030));
-    expect(t.left(DateTime(2026)), PinThrottle.longest);
+    await pins.save(store);
+    await pins.setAside(store);
+    expect(await AppPins.load(store), isNull);
+    final aside = (await AppPins.loadAside(store))!;
+    expect(await aside.check('2468'), PinMatch.real);
+    await aside.restore(store);
+    expect(await (await AppPins.load(store))!.check('1357'), PinMatch.duress);
+    expect(await AppPins.loadAside(store), isNull);
+    await pins.setAside(store);
+    await AppPins.clear(store);
+    expect(await AppPins.loadAside(store), isNull);
   });
 }

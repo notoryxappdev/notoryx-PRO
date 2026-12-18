@@ -228,21 +228,48 @@ class AppPins {
 
   Future<void> save(MeshStore store) => store.setPreference(prefName, encode());
 
-  /// Removes both PINs.
-  static Future<void> clear(MeshStore store) =>
-      store.setPreference(prefName, '');
+  /// Removes both PINs, and any set aside by [setAside].
+  static Future<void> clear(MeshStore store) async {
+    await store.setPreference(prefName, '');
+    await store.setPreference(asidePrefName, '');
+  }
+
+  /// Where [setAside] keeps the PINs.
+  static const asidePrefName = 'lock.pins.aside';
+
+  /// For "Remove PIN" by someone who got in with the duress PIN: the app
+  /// stops asking for a PIN, as they expect, but the PINs are kept, so the
+  /// person's own PIN can still be typed later to bring a hidden beacon
+  /// into view. See [loadAside].
+  Future<void> setAside(MeshStore store) async {
+    await store.setPreference(asidePrefName, encode());
+    await store.setPreference(prefName, '');
+  }
+
+  /// PINs set aside by [setAside], if any.
+  static Future<AppPins?> loadAside(MeshStore store) async =>
+      decode(await store.preference(asidePrefName));
+
+  /// Puts these PINs back in use after [setAside].
+  Future<void> restore(MeshStore store) async {
+    await save(store);
+    await store.setPreference(asidePrefName, '');
+  }
 
   static Future<AppPins?> load(MeshStore store) async =>
       decode(await store.preference(prefName));
 }
 
-/// Slows down PIN guessing: after [free] wrong PINs in a row each further
-/// one adds a wait, 30 seconds doubling up to 15 minutes. It is saved, so
-/// restarting the app doesn't reset it. Either PIN clears it, so it tells
-/// nobody which one was typed.
+/// Slows down PIN guessing: after [free] wrong PINs each further one adds
+/// a wait, 30 seconds doubling up to 15 minutes. It is saved, so restarting
+/// the app doesn't reset it.
+///
+/// A right PIN does not clear the count; only [forget] without a wrong PIN
+/// does. That way the duress PIN can't be used to win unlimited guesses at
+/// the real one, and nothing differs between the two PINs.
 @immutable
 class PinThrottle {
-  const PinThrottle({this.fails = 0, this.until});
+  const PinThrottle({this.fails = 0, this.until, this.last});
 
   static const prefName = 'lock.tries';
 
@@ -251,13 +278,19 @@ class PinThrottle {
 
   static const longest = Duration(minutes: 15);
 
-  /// Wrong PINs in a row.
+  /// The count starts again after this long without a wrong PIN.
+  static const forget = Duration(minutes: 15);
+
+  /// Wrong PINs counted.
   final int fails;
 
   /// No PIN is checked before this.
   final DateTime? until;
 
-  /// The wait after [fails] wrong PINs in a row.
+  /// When the last wrong PIN was typed.
+  final DateTime? last;
+
+  /// The wait after [fails] wrong PINs.
   static Duration delayAfter(int fails) {
     if (fails < free) return Duration.zero;
     var d = const Duration(seconds: 30);
@@ -268,23 +301,43 @@ class PinThrottle {
   }
 
   /// How long is left to wait at [now]; zero when a PIN may be tried.
-  /// Never more than [longest], whatever the clock was set to.
+  ///
+  /// Never more than the wait [fails] calls for. If the clock was moved
+  /// back after the wait was saved, [until] can lie days ahead; without
+  /// this cap even the right PIN would be refused until then.
   Duration left(DateTime now) {
     final u = until;
     if (u == null || !u.isAfter(now)) return Duration.zero;
     final d = u.difference(now);
-    return d > longest ? longest : d;
+    final most = delayAfter(fails);
+    return d > most ? most : d;
+  }
+
+  /// This count at [now], started over if it is old enough to [forget].
+  PinThrottle at(DateTime now) {
+    final l = last;
+    if (fails == 0 || l == null) return this;
+    // A last time in the future means the clock moved back: keep counting.
+    if (now.isBefore(l) || now.difference(l) < forget) return this;
+    return const PinThrottle();
   }
 
   /// After one more wrong PIN at [now].
   PinThrottle failed(DateTime now) {
     final n = fails + 1;
     final d = delayAfter(n);
-    return PinThrottle(fails: n, until: d == Duration.zero ? null : now.add(d));
+    return PinThrottle(
+      fails: n,
+      until: d == Duration.zero ? null : now.add(d),
+      last: now,
+    );
   }
 
-  String encode() =>
-      jsonEncode({'n': fails, 'until': ?until?.toUtc().toIso8601String()});
+  String encode() => jsonEncode({
+    'n': fails,
+    'until': ?until?.toUtc().toIso8601String(),
+    'last': ?last?.toUtc().toIso8601String(),
+  });
 
   static PinThrottle decode(String? saved) {
     if (saved == null || saved.isEmpty) return const PinThrottle();
@@ -293,9 +346,11 @@ class PinThrottle {
       if (j is! Map<String, Object?>) return const PinThrottle();
       final n = j['n'];
       final until = j['until'];
+      final last = j['last'];
       return PinThrottle(
         fails: n is int && n > 0 ? n : 0,
         until: until is String ? DateTime.tryParse(until) : null,
+        last: last is String ? DateTime.tryParse(last) : null,
       );
     } on FormatException {
       return const PinThrottle();
@@ -315,14 +370,11 @@ class PinThrottle {
     String pin, {
     DateTime Function() now = DateTime.now,
   }) async {
-    final t = await load(store);
+    final t = (await load(store)).at(now());
     final waiting = t.left(now());
     if (waiting > Duration.zero) return (PinMatch.none, waiting);
     final match = await pins.check(pin);
-    if (match != PinMatch.none) {
-      if (t.fails > 0) await const PinThrottle().save(store);
-      return (match, Duration.zero);
-    }
+    if (match != PinMatch.none) return (match, Duration.zero);
     final next = t.failed(now());
     await next.save(store);
     return (PinMatch.none, next.left(now()));

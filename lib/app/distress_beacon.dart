@@ -70,6 +70,8 @@ class DistressBeacon extends ChangeNotifier {
     final sent = j['sent'];
     final failed = j['failed'];
     final last = j['last'];
+    final first = j['first'];
+    final others = j['others'];
     final note = j['note'];
     return DistressBeacon(
         conversation: c,
@@ -90,7 +92,13 @@ class DistressBeacon extends ChangeNotifier {
       ..sent = sent is int ? sent : 0
       ..failed = failed is int ? failed : 0
       ..acknowledgedBy = by is String ? by : null
-      .._lastTry = last is String ? DateTime.tryParse(last) : null;
+      .._lastTry = last is String ? DateTime.tryParse(last) : null
+      .._firstSent = first is String ? DateTime.tryParse(first) : null
+      .._otherBeacons.addAll({
+        if (others is Map<String, Object?>)
+          for (final MapEntry(:key, :value) in others.entries)
+            if (value is String) key: ?DateTime.tryParse(value),
+      });
   }
 
   /// The shortest allowed gap between beacons, so one can't hog a channel.
@@ -168,6 +176,14 @@ class DistressBeacon extends ChangeNotifier {
   bool _lastFailed = false;
 
   DateTime? _lastTry;
+
+  /// When the first beacon went out. Nothing written before that can be an
+  /// answer to it.
+  DateTime? _firstSent;
+
+  /// How far a sender's clock may be behind ours before its message is
+  /// taken for an old one.
+  static const clockSkew = Duration(minutes: 5);
   bool _sending = false;
   Timer? _repeat;
   StreamSubscription<StoredMessage>? _sub;
@@ -200,6 +216,12 @@ class DistressBeacon extends ChangeNotifier {
     'failed': failed,
     if (acknowledgedBy != null) 'by': acknowledgedBy,
     if (_lastTry != null) 'last': _lastTry!.toUtc().toIso8601String(),
+    if (_firstSent != null) 'first': _firstSent!.toUtc().toIso8601String(),
+    if (_otherBeacons.isNotEmpty)
+      'others': {
+        for (final e in _otherBeacons.entries)
+          e.key: e.value.toUtc().toIso8601String(),
+      },
   });
 
   Future<void> _persist() async {
@@ -300,7 +322,14 @@ class DistressBeacon extends ChangeNotifier {
   @visibleForTesting
   bool isAcknowledgement(Message m) {
     // Nothing has gone out yet, so nothing can be an answer to it.
-    if (sent == 0) return false;
+    final first = _firstSent;
+    if (sent == 0 || first == null) return false;
+    // Old messages a radio hands over after reconnecting are not answers
+    // either: they were written, or reached us, before the first beacon.
+    if (m.receivedAt.isBefore(first) ||
+        m.sentAt.isBefore(first.subtract(clockSkew))) {
+      return false;
+    }
     final mecp = MecpMessage.tryParse(m.text);
     final code = mecp != null && mecp.codes.any(ackCodes.contains);
     if (conversation is DirectConversation) {
@@ -322,11 +351,12 @@ class DistressBeacon extends ChangeNotifier {
       final mecp = MecpMessage.tryParse(m.text);
       if (mecp != null && mecp.codes.contains('B01')) {
         _otherBeacons[_sender(m)] = _now();
+        unawaited(_persist());
         return;
       }
       // Their beacon was cancelled: it no longer confuses things.
       if (mecp != null && mecp.codes.contains('B03')) {
-        _otherBeacons.remove(_sender(m));
+        if (_otherBeacons.remove(_sender(m)) != null) unawaited(_persist());
         return;
       }
     }
@@ -357,6 +387,7 @@ class DistressBeacon extends ChangeNotifier {
     try {
       await _send(textFor(await _position()));
       sent++;
+      _firstSent ??= _now();
       _lastFailed = false;
     } on Object catch (e) {
       failed++;

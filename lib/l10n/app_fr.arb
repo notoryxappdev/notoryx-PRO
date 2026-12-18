@@ -1642,5 +1642,6 @@
   "duressSave": "Enregistrer",
   "lockPinWait": "Trop de codes incorrects. Réessayez dans {seconds} s.",
   "lockPinTryAnother": "Choisissez un autre code.",
-  "duressRevealNote": "Une balise lancée par le code PIN de contrainte reste cachée. Seule la saisie de votre propre code PIN l'affiche pour que vous puissiez l'arrêter. L'empreinte, le visage ou le déverrouillage du téléphone ne l'affichent pas."
+  "duressRevealNote": "Une balise lancée par le code PIN de contrainte reste cachée. Seule la saisie de votre propre code PIN l'affiche pour que vous puissiez l'arrêter. L'empreinte, le visage ou le déverrouillage du téléphone ne l'affichent pas.",
+  "lockPinWaitMinutes": "Trop de codes incorrects. Réessayez dans {minutes} min."
 }

@@ -52,6 +52,8 @@ void main() {
     Conversation c,
     String text, {
     String name = 'Base Camp',
+    DateTime? sentAt,
+    DateTime? receivedAt,
   }) async {
     rx.add(
       StoredMessage(
@@ -60,8 +62,8 @@ void main() {
           conversation: c,
           text: text,
           outgoing: false,
-          sentAt: clock,
-          receivedAt: clock,
+          sentAt: sentAt ?? clock,
+          receivedAt: receivedAt ?? clock,
           delivery: const Received(),
           senderName: name,
         ),
@@ -174,6 +176,69 @@ void main() {
       await hear(t, ch, 'MECP/1/B02');
       expect(b.acknowledged, isFalse);
       clock = clock.add(const Duration(minutes: 2));
+      await hear(t, ch, 'MECP/1/B02');
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: old messages handed over after a reconnect do not '
+        'stop it', (t) async {
+      // No radio at first: nothing goes out for ten minutes.
+      fail = true;
+      final b = beacon(dm);
+      await b.start();
+      final written = clock;
+      clock = clock.add(const Duration(minutes: 10));
+      fail = false;
+      await b.retryNow();
+      expect(b.sent, 1);
+      // The radio now hands over what it was holding. It arrives after
+      // the first beacon but was written long before it.
+      clock = clock.add(const Duration(seconds: 3));
+      await hear(t, dm, 'see you at 6', sentAt: written);
+      await hear(t, dm, 'MECP/1/R01', sentAt: written);
+      expect(b.acknowledged, isFalse);
+      // So does one stored before the beacon and replayed.
+      await hear(t, dm, 'running late', sentAt: clock, receivedAt: written);
+      expect(b.acknowledged, isFalse);
+      // A sender whose clock is a little behind still counts.
+      await hear(
+        t,
+        dm,
+        'coming now',
+        sentAt: clock.subtract(const Duration(minutes: 4)),
+      );
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: after a restart, old messages still do not stop it, '
+        'and another beacon on the channel is still remembered', (t) async {
+      final a = beacon(ch);
+      await a.start();
+      final started = clock;
+      await hear(t, ch, 'MECP/0/B01', name: 'Lost One');
+      final saved = a.encode();
+      a.pause();
+      clock = clock.add(const Duration(minutes: 20));
+      final b = DistressBeacon.restore(
+        saved,
+        send: (x) async => sent.add(x),
+        position: () async => null,
+        incoming: rx.stream,
+        now: () => clock,
+      )!;
+      await b.resume();
+      await hear(
+        t,
+        ch,
+        'MECP/1/B02',
+        sentAt: started.subtract(const Duration(hours: 1)),
+      );
+      expect(b.acknowledged, isFalse, reason: 'written before the beacon');
+      await hear(t, ch, 'MECP/1/B02');
+      expect(b.acknowledged, isFalse, reason: 'could be for the other one');
+      await hear(t, ch, 'MECP/2/B03', name: 'Lost One');
       await hear(t, ch, 'MECP/1/B02');
       expect(b.acknowledged, isTrue);
       await b.stop();

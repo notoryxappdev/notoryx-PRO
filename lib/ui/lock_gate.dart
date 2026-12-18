@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app/app_controller.dart';
 import '../app/app_lock.dart';
+import '../l10n/app_localizations.dart';
 import '../mesh/model.dart';
 import '../store/database_vault.dart';
 import '../store/mesh_store.dart';
@@ -85,26 +86,52 @@ class _LockGateState extends State<LockGate> {
     final pins = _pins;
     if (pins == null || _checking) return;
     setState(() => _checking = true);
-    final (match, wait) = await PinThrottle.attempt(
-      widget.store,
-      pins,
-      _pin.text,
-      now: () => _now,
-    );
+    var match = PinMatch.none;
+    var wait = Duration.zero;
+    var checked = false;
+    try {
+      (match, wait) = await PinThrottle.attempt(
+        widget.store,
+        pins,
+        _pin.text,
+        now: () => _now,
+      );
+      checked = true;
+    } on Object catch (e) {
+      // A failed check must not leave the button dead until a restart.
+      debugPrint('pin check: $e');
+    } finally {
+      if (mounted) {
+        _pin.clear();
+        setState(() {
+          _checking = false;
+          _wrong = checked && match == PinMatch.none;
+          _wait = wait;
+          if (match != PinMatch.none) _locked = false;
+        });
+        // The "try again in" line goes away when the wait is over.
+        _waitOver?.cancel();
+        if (wait > Duration.zero) {
+          _waitOver = Timer(wait, () {
+            if (!mounted) return;
+            setState(() {
+              _wait = Duration.zero;
+              _wrong = false;
+            });
+          });
+        }
+      }
+    }
     if (!mounted) return;
-    _pin.clear();
-    setState(() {
-      _checking = false;
-      _wrong = match == PinMatch.none;
-      _wait = wait;
-      if (match != PinMatch.none) _locked = false;
-    });
     if (match == PinMatch.duress) widget.onDuress?.call();
     if (match == PinMatch.real) widget.onRealPin?.call();
   }
 
+  Timer? _waitOver;
+
   @override
   void dispose() {
+    _waitOver?.cancel();
     _lifecycle.dispose();
     unawaited(_prefs?.cancel());
     unawaited(_pinPrefs?.cancel());
@@ -197,7 +224,7 @@ class _LockGateState extends State<LockGate> {
                               decoration: InputDecoration(
                                 labelText: l.lockPinEnter,
                                 errorText: _wait > Duration.zero
-                                    ? l.lockPinWait(_wait.inSeconds)
+                                    ? pinWaitText(l, _wait)
                                     : _wrong
                                     ? l.lockPinWrong
                                     : null,
@@ -285,10 +312,10 @@ class LockSettingsScreen extends StatelessWidget {
       return;
     }
     if (await auth.unlock(l.lockReason) != UnlockResult.unlocked) return;
+    // This only proves the phone's own unlock, which can be forced, so it
+    // never brings a hidden beacon into view. The PINs are kept while the
+    // lock is off: turn it on again and type the real PIN to see it.
     await LockSettings(on: on, graceSeconds: s.graceSeconds).save(store);
-    // With the lock off no PIN is ever asked for again, so a beacon the
-    // duress PIN started could never be brought back by the real one.
-    if (!on && !(app?.decoy ?? false)) app?.revealBeacon();
   }
 
   @override
@@ -343,6 +370,12 @@ class LockSettingsScreen extends StatelessWidget {
     );
   }
 }
+
+/// "Try again in ..." for a PIN wait: seconds up to two minutes, then
+/// whole minutes, rounded up.
+String pinWaitText(AppLocalizations l, Duration wait) => wait.inSeconds <= 120
+    ? l.lockPinWait(wait.inSeconds < 1 ? 1 : wait.inSeconds)
+    : l.lockPinWaitMinutes((wait.inSeconds + 59) ~/ 60);
 
 /// Asks for a PIN; null if cancelled.
 Future<String?> _askPin(BuildContext context, String title, String label) {
@@ -433,9 +466,7 @@ class _PinTiles extends StatelessWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              wait > Duration.zero
-                  ? l.lockPinWait(wait.inSeconds)
-                  : l.lockPinWrong,
+              wait > Duration.zero ? pinWaitText(l, wait) : l.lockPinWrong,
             ),
           ),
         );
@@ -456,15 +487,36 @@ class _PinTiles extends StatelessWidget {
     );
     if (pin == null) return;
     if (pins == null) {
-      await (await AppPins.create(pin)).save(store);
+      final aside = await AppPins.loadAside(store);
+      if (aside == null) {
+        await (await AppPins.create(pin)).save(store);
+        return;
+      }
+      // Someone holding the duress PIN "removed" the PINs earlier; they
+      // were only set aside. Typing the person's own PIN again puts
+      // everything back and shows a hidden beacon. Any other PIN takes the
+      // duress PIN's place, and the person's own PIN still works.
+      switch (await aside.check(pin)) {
+        case PinMatch.real:
+          await aside.restore(store);
+          app?.revealBeacon();
+        case PinMatch.duress:
+          await aside.restore(store);
+        case PinMatch.none:
+          await (await aside.withDuress(pin)).restore(store);
+      }
       return;
     }
     if (_decoy) {
       // Whoever holds the duress PIN "changes the PIN": only the duress
-      // PIN changes, the person's own stays. Nothing shows the difference.
-      if (await pins.check(pin) != PinMatch.real) {
-        await (await pins.withDuress(pin)).save(store);
+      // PIN changes, the person's own stays. Picking the person's own PIN
+      // is refused like any PIN already in use, or typing it afterwards
+      // would count as the real PIN and show a hidden beacon.
+      if (await pins.check(pin) == PinMatch.real) {
+        messenger.showSnackBar(SnackBar(content: Text(l.lockPinTryAnother)));
+        return;
       }
+      await (await pins.withDuress(pin)).save(store);
       return;
     }
     // The duress PIN is kept. The two must differ, and the message says
@@ -479,9 +531,14 @@ class _PinTiles extends StatelessWidget {
 
   Future<void> _remove(BuildContext context, AppPins pins) async {
     if (!await _owner(context, pins)) return;
+    if (_decoy) {
+      // To whoever holds the duress PIN the PINs are gone. They are only
+      // set aside, so the person's own PIN can still show a hidden beacon.
+      await pins.setAside(store);
+      return;
+    }
+    // The real PIN was just typed, which already showed any hidden beacon.
     await AppPins.clear(store);
-    // No PIN is left to bring a hidden beacon back with.
-    if (!_decoy) app?.revealBeacon();
   }
 
   Future<void> _duress(BuildContext context, AppPins pins) async {

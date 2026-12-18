@@ -349,9 +349,11 @@ class AppController extends ChangeNotifier {
   bool _duressSending = false;
   Timer? _duressRetry;
 
-  /// Whether the app was last unlocked with the duress PIN. Lock settings
-  /// then treat that PIN as the person's own and show nothing about a
-  /// duress PIN, so they can't be used to tell which PIN was given.
+  /// Whether the duress PIN was the last PIN typed. Lock settings then
+  /// treat it as the person's own and show nothing about a duress PIN, so
+  /// they can't be used to tell which PIN was given. It need not outlive
+  /// the app: nothing is ever shown or changed in those settings without
+  /// a PIN being typed first, which sets this again.
   bool get decoy => _decoy;
   bool _decoy = false;
 
@@ -588,13 +590,6 @@ class AppController extends ChangeNotifier {
       myNames: () => _myNames(b!.conversation),
     );
     if (b == null || beacon.value != null) return;
-    // With the lock off or no duress PIN left, the real PIN can never be
-    // typed to bring a hidden beacon back, so it is shown.
-    if (b.hidden &&
-        (!(await LockSettings.load(store)).on ||
-            (await AppPins.load(store))?.duress == null)) {
-      b.hidden = false;
-    }
     if (beacon.value != null) return;
     _adoptBeacon(b);
     await b.resume();
@@ -631,8 +626,12 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Shows a beacon the duress PIN started, once the person's own PIN has
-  /// been typed, so they can stop it.
+  /// Shows a beacon the duress PIN started, so it can be stopped.
+  ///
+  /// Call this only when the person's own PIN has just been typed. Phone,
+  /// fingerprint or face unlock must never lead here, and neither must a
+  /// restart: those can be forced or happen by themselves, and the beacon
+  /// is hidden from whoever is holding the phone.
   void revealBeacon() {
     _decoy = false;
     beacon.value?.reveal();
