@@ -1639,5 +1639,7 @@
   "duressText": "Bericht (leeg stuurt een SOS met je positie)",
   "duressRemove": "Dwangpincode verwijderen",
   "duressSaved": "Opgeslagen",
-  "duressSave": "Opslaan"
+  "duressSave": "Opslaan",
+  "lockPinWait": "Te veel verkeerde pincodes. Probeer het over {seconds} s opnieuw.",
+  "lockPinTryAnother": "Kies een andere pincode."
 }

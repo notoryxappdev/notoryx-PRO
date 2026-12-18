@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:cryptography/dart.dart';
@@ -131,7 +132,20 @@ class AppPins {
   static bool valid(String pin) =>
       RegExp('^\\d{$minLength,$maxLength}\$').hasMatch(pin);
 
-  static Future<String> _hash(String pin, String salt, int iterations) async {
+  /// From this many rounds up the stretching runs on another isolate, so
+  /// the screen doesn't freeze while a PIN is checked.
+  static const isolateFrom = 10000;
+
+  static Future<String> _hash(String pin, String salt, int iterations) =>
+      iterations >= isolateFrom
+      ? Isolate.run(() => _stretch(pin, salt, iterations))
+      : _stretch(pin, salt, iterations);
+
+  static Future<String> _stretch(
+    String pin,
+    String salt,
+    int iterations,
+  ) async {
     final kdf = DartPbkdf2(
       macAlgorithm: DartHmac.sha256(),
       iterations: iterations,
@@ -166,6 +180,14 @@ class AppPins {
     duress: pin == null ? null : await _hash(pin, salt, iterations),
     iterations: iterations,
   );
+
+  /// These PINs with the person's own PIN changed to [pin], keeping the
+  /// duress PIN. Null when [pin] is the duress PIN: the two must differ.
+  Future<AppPins?> withReal(String pin) async {
+    final h = await _hash(pin, salt, iterations);
+    if (h == duress) return null;
+    return AppPins(salt: salt, real: h, duress: duress, iterations: iterations);
+  }
 
   /// What [pin] is.
   Future<PinMatch> check(String pin) async {
@@ -212,6 +234,99 @@ class AppPins {
 
   static Future<AppPins?> load(MeshStore store) async =>
       decode(await store.preference(prefName));
+}
+
+/// Slows down PIN guessing: after [free] wrong PINs in a row each further
+/// one adds a wait, 30 seconds doubling up to 15 minutes. It is saved, so
+/// restarting the app doesn't reset it. Either PIN clears it, so it tells
+/// nobody which one was typed.
+@immutable
+class PinThrottle {
+  const PinThrottle({this.fails = 0, this.until});
+
+  static const prefName = 'lock.tries';
+
+  /// Wrong PINs allowed before any wait.
+  static const free = 5;
+
+  static const longest = Duration(minutes: 15);
+
+  /// Wrong PINs in a row.
+  final int fails;
+
+  /// No PIN is checked before this.
+  final DateTime? until;
+
+  /// The wait after [fails] wrong PINs in a row.
+  static Duration delayAfter(int fails) {
+    if (fails < free) return Duration.zero;
+    var d = const Duration(seconds: 30);
+    for (var i = free; i < fails && d < longest; i++) {
+      d *= 2;
+    }
+    return d > longest ? longest : d;
+  }
+
+  /// How long is left to wait at [now]; zero when a PIN may be tried.
+  /// Never more than [longest], whatever the clock was set to.
+  Duration left(DateTime now) {
+    final u = until;
+    if (u == null || !u.isAfter(now)) return Duration.zero;
+    final d = u.difference(now);
+    return d > longest ? longest : d;
+  }
+
+  /// After one more wrong PIN at [now].
+  PinThrottle failed(DateTime now) {
+    final n = fails + 1;
+    final d = delayAfter(n);
+    return PinThrottle(fails: n, until: d == Duration.zero ? null : now.add(d));
+  }
+
+  String encode() =>
+      jsonEncode({'n': fails, 'until': ?until?.toUtc().toIso8601String()});
+
+  static PinThrottle decode(String? saved) {
+    if (saved == null || saved.isEmpty) return const PinThrottle();
+    try {
+      final j = jsonDecode(saved);
+      if (j is! Map<String, Object?>) return const PinThrottle();
+      final n = j['n'];
+      final until = j['until'];
+      return PinThrottle(
+        fails: n is int && n > 0 ? n : 0,
+        until: until is String ? DateTime.tryParse(until) : null,
+      );
+    } on FormatException {
+      return const PinThrottle();
+    }
+  }
+
+  Future<void> save(MeshStore store) => store.setPreference(prefName, encode());
+
+  static Future<PinThrottle> load(MeshStore store) async =>
+      decode(await store.preference(prefName));
+
+  /// Checks [pin] against [pins] unless a wait is running, and keeps
+  /// count. Returns the match, and the wait now in force (zero if none).
+  static Future<(PinMatch, Duration)> attempt(
+    MeshStore store,
+    AppPins pins,
+    String pin, {
+    DateTime Function() now = DateTime.now,
+  }) async {
+    final t = await load(store);
+    final waiting = t.left(now());
+    if (waiting > Duration.zero) return (PinMatch.none, waiting);
+    final match = await pins.check(pin);
+    if (match != PinMatch.none) {
+      if (t.fails > 0) await const PinThrottle().save(store);
+      return (match, Duration.zero);
+    }
+    final next = t.failed(now());
+    await next.save(store);
+    return (PinMatch.none, next.left(now()));
+  }
 }
 
 /// What the duress PIN does.

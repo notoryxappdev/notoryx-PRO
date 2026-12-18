@@ -79,17 +79,24 @@ class _LockGateState extends State<LockGate> {
   }
 
   bool _pinsKnown = false;
+  Duration _wait = Duration.zero;
 
   Future<void> _tryPin() async {
     final pins = _pins;
     if (pins == null || _checking) return;
     setState(() => _checking = true);
-    final match = await pins.check(_pin.text);
+    final (match, wait) = await PinThrottle.attempt(
+      widget.store,
+      pins,
+      _pin.text,
+      now: () => _now,
+    );
     if (!mounted) return;
     _pin.clear();
     setState(() {
       _checking = false;
       _wrong = match == PinMatch.none;
+      _wait = wait;
       if (match != PinMatch.none) _locked = false;
     });
     if (match == PinMatch.duress) widget.onDuress?.call();
@@ -140,7 +147,12 @@ class _LockGateState extends State<LockGate> {
     final l = context.l10n;
     return Stack(
       children: [
-        ExcludeSemantics(excluding: _locked, child: widget.child),
+        // Locked, the app behind the cover can be neither read out nor
+        // reached with a keyboard.
+        ExcludeFocus(
+          excluding: _locked,
+          child: ExcludeSemantics(excluding: _locked, child: widget.child),
+        ),
         if (_locked)
           Positioned.fill(
             child: Material(
@@ -184,7 +196,11 @@ class _LockGateState extends State<LockGate> {
                               textAlign: TextAlign.center,
                               decoration: InputDecoration(
                                 labelText: l.lockPinEnter,
-                                errorText: _wrong ? l.lockPinWrong : null,
+                                errorText: _wait > Duration.zero
+                                    ? l.lockPinWait(_wait.inSeconds)
+                                    : _wrong
+                                    ? l.lockPinWrong
+                                    : null,
                               ),
                               onSubmitted: (_) => _tryPin(),
                             ),
@@ -270,6 +286,9 @@ class LockSettingsScreen extends StatelessWidget {
     }
     if (await auth.unlock(l.lockReason) != UnlockResult.unlocked) return;
     await LockSettings(on: on, graceSeconds: s.graceSeconds).save(store);
+    // With the lock off no PIN is ever asked for again, so a beacon the
+    // duress PIN started could never be brought back by the real one.
+    if (!on && !(app?.decoy ?? false)) app?.revealBeacon();
   }
 
   @override
@@ -397,26 +416,72 @@ class _PinTiles extends StatelessWidget {
     }
     final typed = await _askPin(context, l.lockPinTitle, l.lockPinCurrent);
     if (typed == null) return false;
-    // The duress PIN is "wrong" here, so it can't be used to look around.
-    if (await pins.check(typed) == PinMatch.real) return true;
-    messenger.showSnackBar(SnackBar(content: Text(l.lockPinWrong)));
-    return false;
+    final (match, wait) = await PinThrottle.attempt(store, pins, typed);
+    switch (match) {
+      case PinMatch.real:
+        // The person's own PIN also brings a hidden beacon into view.
+        app?.revealBeacon();
+        return true;
+      case PinMatch.duress:
+        // Saying "wrong PIN" here would show whoever was given the duress
+        // PIN that it isn't the real one. It is accepted instead, raises
+        // the alarm like on the lock screen, and from then on these
+        // settings act as if it were the only PIN (see [AppController.decoy]).
+        unawaited(app?.triggerDuress());
+        return true;
+      case PinMatch.none:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              wait > Duration.zero
+                  ? l.lockPinWait(wait.inSeconds)
+                  : l.lockPinWrong,
+            ),
+          ),
+        );
+        return false;
+    }
   }
 
+  /// Whether the duress PIN opened this session; see [AppController.decoy].
+  bool get _decoy => app?.decoy ?? false;
+
   Future<void> _set(BuildContext context, AppPins? pins) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
     if (!await _owner(context, pins) || !context.mounted) return;
     final pin = await showDialog<String>(
       context: context,
       builder: (_) => const _NewPinDialog(),
     );
     if (pin == null) return;
-    // A new PIN starts with no duress PIN: the old one may now equal it.
-    await (await AppPins.create(pin)).save(store);
+    if (pins == null) {
+      await (await AppPins.create(pin)).save(store);
+      return;
+    }
+    if (_decoy) {
+      // Whoever holds the duress PIN "changes the PIN": only the duress
+      // PIN changes, the person's own stays. Nothing shows the difference.
+      if (await pins.check(pin) != PinMatch.real) {
+        await (await pins.withDuress(pin)).save(store);
+      }
+      return;
+    }
+    // The duress PIN is kept. The two must differ, and the message says
+    // no more than that this PIN can't be used.
+    final changed = await pins.withReal(pin);
+    if (changed == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l.lockPinTryAnother)));
+      return;
+    }
+    await changed.save(store);
   }
 
   Future<void> _remove(BuildContext context, AppPins pins) async {
     if (!await _owner(context, pins)) return;
     await AppPins.clear(store);
+    // No PIN is left to bring a hidden beacon back with.
+    if (!_decoy) app?.revealBeacon();
   }
 
   Future<void> _duress(BuildContext context, AppPins pins) async {
@@ -424,7 +489,7 @@ class _PinTiles extends StatelessWidget {
     if (!await _owner(context, pins)) return;
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => DuressScreen(store: store, app: app!),
+        builder: (_) => DuressScreen(store: store, app: app!, decoy: _decoy),
       ),
     );
   }
@@ -538,10 +603,19 @@ class _NewPinDialogState extends State<_NewPinDialog> {
 /// Sets the duress PIN and what it does. Only reachable with the
 /// person's own PIN.
 class DuressScreen extends StatefulWidget {
-  const DuressScreen({super.key, required this.store, required this.app});
+  const DuressScreen({
+    super.key,
+    required this.store,
+    required this.app,
+    this.decoy = false,
+  });
 
   final MeshStore store;
   final AppController app;
+
+  /// Opened with the duress PIN: looks like a phone that has no duress
+  /// PIN yet, and saves nothing.
+  final bool decoy;
 
   @override
   State<DuressScreen> createState() => _DuressScreenState();
@@ -565,8 +639,12 @@ class _DuressScreenState extends State<DuressScreen> {
 
   Future<void> _load() async {
     final store = widget.store;
-    final pins = await AppPins.load(store);
-    final d = await DuressSettings.load(store);
+    var pins = await AppPins.load(store);
+    var d = await DuressSettings.load(store);
+    if (widget.decoy) {
+      pins = await pins?.withDuress(null);
+      d = const DuressSettings();
+    }
     final targets = <(Conversation, String)>[];
     for (final s in await store.conversations()) {
       targets.add((
@@ -599,6 +677,11 @@ class _DuressScreenState extends State<DuressScreen> {
     final messenger = ScaffoldMessenger.of(context);
     var pins = _pins;
     if (pins == null) return;
+    if (widget.decoy) {
+      _pin.clear();
+      messenger.showSnackBar(SnackBar(content: Text(l.duressSaved)));
+      return;
+    }
     setState(() {
       _busy = true;
       _pinError = null;

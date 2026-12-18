@@ -1639,5 +1639,7 @@
   "duressText": "Messaggio (vuoto invia un SOS con la tua posizione)",
   "duressRemove": "Rimuovi PIN di coercizione",
   "duressSaved": "Salvato",
-  "duressSave": "Salva"
+  "duressSave": "Salva",
+  "lockPinWait": "Troppi PIN errati. Riprova tra {seconds} s.",
+  "lockPinTryAnother": "Scegli un altro PIN."
 }

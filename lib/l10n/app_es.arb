@@ -1639,5 +1639,7 @@
   "duressText": "Mensaje (vacío envía un SOS con tu posición)",
   "duressRemove": "Quitar PIN de coacción",
   "duressSaved": "Guardado",
-  "duressSave": "Guardar"
+  "duressSave": "Guardar",
+  "lockPinWait": "Demasiados PIN incorrectos. Inténtalo de nuevo en {seconds} s.",
+  "lockPinTryAnother": "Elige otro PIN."
 }

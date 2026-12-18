@@ -1639,5 +1639,7 @@
   "duressText": "消息（留空则发送带有你位置的 SOS）",
   "duressRemove": "移除胁迫 PIN",
   "duressSaved": "已保存",
-  "duressSave": "保存"
+  "duressSave": "保存",
+  "lockPinWait": "PIN 错误次数过多。请在 {seconds} 秒后重试。",
+  "lockPinTryAnother": "请选择其他 PIN。"
 }

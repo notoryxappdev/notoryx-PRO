@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../mesh/check_in.dart';
 import '../mesh/mecp.dart';
 import '../mesh/model.dart';
 import '../mesh/plus_code.dart';
@@ -29,8 +30,10 @@ class DistressBeacon extends ChangeNotifier {
     this.hidden = false,
     Future<String> Function(Message)? nameOf,
     Future<void> Function(String? saved)? save,
+    List<String> Function()? myNames,
     DateTime Function()? now,
   }) : _send = send,
+       _myNames = myNames,
        _position = position,
        _incoming = incoming,
        _nameOf = nameOf,
@@ -46,6 +49,7 @@ class DistressBeacon extends ChangeNotifier {
     required Stream<StoredMessage> incoming,
     Future<String> Function(Message)? nameOf,
     Future<void> Function(String? saved)? save,
+    List<String> Function()? myNames,
     DateTime Function()? now,
   }) {
     if (saved == null || saved.isEmpty) return null;
@@ -80,6 +84,7 @@ class DistressBeacon extends ChangeNotifier {
         hidden: j['hidden'] == true,
         nameOf: nameOf,
         save: save,
+        myNames: myNames,
         now: now,
       )
       ..sent = sent is int ? sent : 0
@@ -97,9 +102,14 @@ class DistressBeacon extends ChangeNotifier {
   /// Beacons sent at one gap before it doubles.
   static const sendsPerStep = 3;
 
-  /// MECP codes that count as an acknowledgement on a channel: beacon
-  /// acknowledged, acknowledged, help coming.
+  /// MECP codes that count as an acknowledgement: beacon acknowledged,
+  /// acknowledged, help coming.
   static const ackCodes = {'B02', 'R01', 'R02'};
+
+  /// How long someone else's beacon on the same channel makes an
+  /// acknowledgement there ambiguous: twice the longest gap, so a beacon
+  /// that is still repeating is never forgotten between two of its sends.
+  static const otherBeaconWindow = Duration(hours: 2);
 
   final Conversation conversation;
   final Future<void> Function(String text) _send;
@@ -107,7 +117,11 @@ class DistressBeacon extends ChangeNotifier {
   final Stream<StoredMessage> _incoming;
   final Future<String> Function(Message)? _nameOf;
   final Future<void> Function(String? saved)? _save;
+  final List<String> Function()? _myNames;
   final DateTime Function() _now;
+
+  /// Other people's beacons heard on this channel, by sender, and when.
+  final Map<String, DateTime> _otherBeacons = {};
 
   /// The largest message the radio can send.
   final int maxBytes;
@@ -244,7 +258,10 @@ class DistressBeacon extends ChangeNotifier {
     _sub = _incoming.listen(_onMessage);
     notifyListeners();
     final last = _lastTry;
-    final wait = last == null ? Duration.zero : gap - _now().difference(last);
+    // A saved time in the future (the clock was set back) must not turn
+    // into a wait longer than one gap.
+    var wait = last == null ? Duration.zero : gap - _now().difference(last);
+    if (wait > gap) wait = gap;
     if (wait <= Duration.zero) {
       await _beacon();
     } else {
@@ -257,16 +274,63 @@ class DistressBeacon extends ChangeNotifier {
     if (_active && _lastFailed && !_sending) await _beacon();
   }
 
+  static String _sender(Message m) =>
+      m.from?.native ?? m.senderName?.trim().toLowerCase() ?? '';
+
+  bool _namesMe(String text) {
+    final t = text.toLowerCase();
+    for (final name in _myNames?.call() ?? const <String>[]) {
+      final n = name.trim().toLowerCase();
+      if (n.length >= 2 && t.contains(n)) return true;
+    }
+    return false;
+  }
+
+  /// Whether [m] shows that someone has seen this beacon.
+  ///
+  /// In a direct chat: an MECP acknowledgement, or anything a person
+  /// wrote. Check-ins, "Are you OK?" requests, SOS texts, automatic
+  /// replies and other MECP messages are sent without reading ours, so
+  /// they don't count.
+  ///
+  /// On a channel: only an MECP acknowledgement, and MECP has no way to
+  /// say whose beacon it answers. So while someone else's beacon has been
+  /// heard on the channel within [otherBeaconWindow], an acknowledgement
+  /// counts only if its text names this radio.
+  @visibleForTesting
+  bool isAcknowledgement(Message m) {
+    // Nothing has gone out yet, so nothing can be an answer to it.
+    if (sent == 0) return false;
+    final mecp = MecpMessage.tryParse(m.text);
+    final code = mecp != null && mecp.codes.any(ackCodes.contains);
+    if (conversation is DirectConversation) {
+      return mecp != null ? code : !isMachineText(m.text);
+    }
+    if (!code) return false;
+    if (_namesMe(mecp.freetext)) return true;
+    final now = _now();
+    _otherBeacons.removeWhere(
+      (_, at) => now.difference(at) > otherBeaconWindow,
+    );
+    return _otherBeacons.isEmpty;
+  }
+
   void _onMessage(StoredMessage s) {
     final m = s.message;
     if (!_active || m.outgoing || m.conversation != conversation) return;
-    final mecp = MecpMessage.tryParse(m.text);
-    // In a direct chat any reply shows someone has seen it. On a channel
-    // other people's chatter proves nothing, so it takes an MECP answer.
-    final ack = conversation is DirectConversation
-        ? !(mecp?.codes.contains('B01') ?? false)
-        : mecp != null && mecp.codes.any(ackCodes.contains);
-    if (!ack) return;
+    if (conversation is ChannelConversation) {
+      final mecp = MecpMessage.tryParse(m.text);
+      if (mecp != null && mecp.codes.contains('B01')) {
+        _otherBeacons[_sender(m)] = _now();
+        return;
+      }
+      // Their beacon was cancelled: it no longer confuses things.
+      if (mecp != null && mecp.codes.contains('B03')) {
+        _otherBeacons.remove(_sender(m));
+        return;
+      }
+    }
+    if (!isAcknowledgement(m)) return;
     unawaited(_acknowledge(m));
   }
 

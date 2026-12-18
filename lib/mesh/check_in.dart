@@ -169,6 +169,16 @@ bool isSosText(String text) {
   return t.startsWith(sosTag) || t.startsWith(_oldSosTag);
 }
 
+/// Whether an app wrote [text] without a person reading anything first:
+/// a check-in or a request for one, an SOS, or an automatic reply. Such a
+/// message says nothing about whether its sender has seen ours.
+bool isMachineText(String text) {
+  final t = text.trimLeft();
+  return CheckIn.tryParse(t) != null ||
+      isSosText(t) ||
+      t.toLowerCase().startsWith('[auto]');
+}
+
 /// A plain text SOS. It always says whether a position is included,
 /// because that is what responders need first.
 String sosText(

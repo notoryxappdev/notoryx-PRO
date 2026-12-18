@@ -1639,5 +1639,7 @@
   "duressText": "Meddelande (tomt skickar ett SOS med din position)",
   "duressRemove": "Ta bort tvångs-PIN",
   "duressSaved": "Sparat",
-  "duressSave": "Spara"
+  "duressSave": "Spara",
+  "lockPinWait": "För många felaktiga PIN-koder. Försök igen om {seconds} s.",
+  "lockPinTryAnother": "Välj en annan PIN-kod."
 }

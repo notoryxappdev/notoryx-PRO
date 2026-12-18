@@ -1639,5 +1639,7 @@
   "duressText": "Üzenet (üresen SOS megy a pozícióddal)",
   "duressRemove": "Kényszer PIN eltávolítása",
   "duressSaved": "Mentve",
-  "duressSave": "Mentés"
+  "duressSave": "Mentés",
+  "lockPinWait": "Túl sok hibás PIN. Próbáld újra {seconds} mp múlva.",
+  "lockPinTryAnother": "Válassz másik PIN-kódot."
 }

@@ -243,6 +243,13 @@ class SafetyService extends ChangeNotifier {
             if (time != null) _asked[key] = time;
           }
         }
+        // Alerts already shown stay shown across a restart, so reopening
+        // the app doesn't repeat every one of them.
+        _reminded = j['reminded'] == true;
+        final alerted = j['alerted'];
+        if (alerted is List<Object?>) {
+          _overdueAlerted.addAll(alerted.whereType<String>());
+        }
       }
     } on FormatException catch (e) {
       debugPrint('safety: $e');
@@ -267,6 +274,8 @@ class SafetyService extends ChangeNotifier {
         for (final e in _asked.entries)
           e.key: e.value.toUtc().toIso8601String(),
       },
+      if (_reminded) 'reminded': true,
+      if (_overdueAlerted.isNotEmpty) 'alerted': _overdueAlerted.toList(),
     }),
   );
 
@@ -470,11 +479,13 @@ class SafetyService extends ChangeNotifier {
     final started = _plan.startedAt;
     if (!_plan.active || started == null) return;
     final now = _now();
+    var remindedNow = false;
     if (_plan.reminderMinutes > 0 && !_reminded) {
       final mine = _lastCheckIn?.at;
       final since = mine != null && mine.isAfter(started) ? mine : started;
       if (now.difference(since) >= Duration(minutes: _plan.reminderMinutes)) {
         _reminded = true;
+        remindedNow = true;
         if (t != null) {
           await _notifier?.show(
             id: _id('remind', ''),
@@ -499,6 +510,7 @@ class SafetyService extends ChangeNotifier {
         );
       }
     }
+    if (changed || remindedNow) await _saveAll();
     if (changed || late.isNotEmpty) notifyListeners();
   }
 

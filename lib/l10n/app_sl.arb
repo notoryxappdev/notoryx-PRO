@@ -1639,5 +1639,7 @@
   "duressText": "Sporočilo (prazno pošlje SOS z vašim položajem)",
   "duressRemove": "Odstrani PIN pod prisilo",
   "duressSaved": "Shranjeno",
-  "duressSave": "Shrani"
+  "duressSave": "Shrani",
+  "lockPinWait": "Preveč napačnih kod PIN. Poskusite znova čez {seconds} s.",
+  "lockPinTryAnother": "Izberite drugo kodo PIN."
 }

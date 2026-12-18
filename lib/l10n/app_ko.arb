@@ -1639,5 +1639,7 @@
   "duressText": "메시지 (비워 두면 내 위치와 함께 SOS 전송)",
   "duressRemove": "강요 상황 PIN 제거",
   "duressSaved": "저장됨",
-  "duressSave": "저장"
+  "duressSave": "저장",
+  "lockPinWait": "PIN을 너무 많이 틀렸습니다. {seconds}초 후에 다시 시도하세요.",
+  "lockPinTryAnother": "다른 PIN을 선택하세요."
 }

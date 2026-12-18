@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notoryx_pro/app/app_controller.dart';
 import 'package:notoryx_pro/app/app_lock.dart';
 import 'package:notoryx_pro/l10n/app_localizations.dart';
+import 'package:notoryx_pro/mesh/model.dart';
 import 'package:notoryx_pro/store/mesh_store.dart';
 import 'package:notoryx_pro/ui/lock_gate.dart';
 
@@ -23,6 +24,8 @@ void main() {
   late FakeAuth auth;
   late int duress;
   late int real;
+  late AppController app;
+  var clock = DateTime(2026, 3, 1, 8);
   final cover = find.byKey(const Key('lock-cover'));
 
   Future<void> settle(WidgetTester t) async {
@@ -57,6 +60,7 @@ void main() {
           store: store,
           auth: auth,
           startLocked: true,
+          now: () => clock,
           onDuress: () => duress++,
           onRealPin: () => real++,
           child: child!,
@@ -153,15 +157,12 @@ void main() {
     auth = FakeAuth()..next = UnlockResult.unlocked;
     await t.runAsync(() => const LockSettings(on: true).save(store));
     if (duressPin != null) await savePins(t, duressPin: duressPin);
+    app = AppController(store: store);
     await t.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: LockSettingsScreen(
-          store: store,
-          auth: auth,
-          app: AppController(store: store),
-        ),
+        home: LockSettingsScreen(store: store, auth: auth, app: app),
       ),
     );
     await settle(t);
@@ -189,24 +190,166 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('the duress PIN cannot open the duress settings', (t) async {
-    await openSettings(t, duressPin: '1357');
-    // The tile is there whether or not a duress PIN exists, and says
-    // nothing about it.
-    await t.tap(find.byKey(const Key('pin-duress')));
+  Future<void> askPin(WidgetTester t, String key, String pin) async {
+    await t.tap(find.byKey(Key(key)));
     await settle(t);
-    await t.enterText(find.byKey(const Key('pin-ask')), '1357');
+    await t.enterText(find.byKey(const Key('pin-ask')), pin);
     await t.tap(find.byKey(const Key('pin-ask-ok')));
     await settle(t);
-    expect(find.byType(DuressScreen), findsNothing);
-    expect(find.text('Wrong PIN'), findsOneWidget);
+  }
 
-    await t.tap(find.byKey(const Key('pin-duress')));
+  Future<void> newPin(WidgetTester t, String pin) async {
+    await t.enterText(find.byKey(const Key('pin-new')), pin);
+    await t.enterText(find.byKey(const Key('pin-again')), pin);
+    await t.tap(find.byKey(const Key('pin-save')));
     await settle(t);
-    await t.enterText(find.byKey(const Key('pin-ask')), '2468');
-    await t.tap(find.byKey(const Key('pin-ask-ok')));
     await settle(t);
+  }
+
+  Future<AppPins> stored(WidgetTester t) async =>
+      (await t.runAsync(() => AppPins.load(store)))!;
+
+  testWidgets('settings never call the duress PIN wrong: it gets in, sees a '
+      'phone with no duress PIN, and changes nothing', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-duress', '1357');
+    expect(find.text('Wrong PIN'), findsNothing);
     expect(find.byType(DuressScreen), findsOneWidget);
+    expect(app.decoy, isTrue, reason: 'and the alarm was raised');
+    // It looks as if no duress PIN had ever been set.
+    expect(find.byKey(const Key('duress-remove')), findsNothing);
+    await t.enterText(find.byKey(const Key('duress-pin')), '4444');
+    await t.tap(find.byKey(const Key('duress-save')));
+    await settle(t);
+    expect(find.text('Saved'), findsOneWidget);
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
+    expect(await t.runAsync(() => pins.check('4444')), PinMatch.none);
+    await finish(t);
+  });
+
+  testWidgets('my own PIN opens the real duress settings', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-duress', '2468');
+    expect(find.byType(DuressScreen), findsOneWidget);
+    expect(app.decoy, isFalse);
+    expect(find.byKey(const Key('duress-remove')), findsOneWidget);
+    await finish(t);
+  });
+
+  testWidgets('"Change PIN" with the duress PIN changes only the duress PIN', (
+    t,
+  ) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-set', '1357');
+    expect(find.text('Wrong PIN'), findsNothing);
+    await newPin(t, '5555');
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    expect(await t.runAsync(() => pins.check('5555')), PinMatch.duress);
+    expect(await t.runAsync(() => pins.check('1357')), PinMatch.none);
+    await finish(t);
+  });
+
+  testWidgets('changing my own PIN keeps the duress PIN', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-set', '2468');
+    await newPin(t, '9999');
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('9999')), PinMatch.real);
+    expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
+    await finish(t);
+  });
+
+  testWidgets('my new PIN cannot be the duress PIN, and the message does not '
+      'say why', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-set', '2468');
+    await newPin(t, '1357');
+    expect(find.text('Choose a different PIN.'), findsOneWidget);
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
+    await finish(t);
+  });
+
+  testWidgets('a beacon the duress PIN started comes into view with my own '
+      'PIN in settings, or when the lock is turned off', (t) async {
+    final ch = ChannelConversation(RadioId.meshtastic(1), 0);
+    Future<void> hiddenBeacon() => t.runAsync(
+      () =>
+          app.startBeacon(ch, every: const Duration(minutes: 5), hidden: true),
+    );
+
+    await openSettings(t, duressPin: '1357');
+    await hiddenBeacon();
+    expect(app.shownBeacon, isNull);
+    // The duress PIN in settings leaves it hidden.
+    await askPin(t, 'pin-duress', '1357');
+    expect(app.shownBeacon, isNull);
+    await t.pageBack();
+    await settle(t);
+    await t.pump(const Duration(seconds: 1));
+    await askPin(t, 'pin-duress', '2468');
+    expect(app.shownBeacon, isNotNull);
+    await t.runAsync(() => app.beacon.value!.stop());
+    await finish(t);
+
+    await openSettings(t, duressPin: '1357');
+    await hiddenBeacon();
+    expect(app.shownBeacon, isNull);
+    await t.tap(find.byKey(const Key('lock-on')));
+    await settle(t);
+    expect(app.shownBeacon, isNotNull);
+    await t.runAsync(() => app.beacon.value!.stop());
+    await finish(t);
+  });
+
+  testWidgets('the phone unlock does not bring a hidden beacon into view', (
+    t,
+  ) async {
+    await openLocked(t, duressPin: '1357');
+    auth.next = UnlockResult.unlocked;
+    await t.tap(find.byKey(const Key('lock-unlock')));
+    await settle(t);
+    expect(cover, findsNothing);
+    expect(real, 0, reason: 'only the real PIN reveals it');
+    await finish(t);
+  });
+
+  testWidgets('wrong PINs on the lock screen are slowed down', (t) async {
+    await openLocked(t, duressPin: '1357');
+    for (var i = 0; i < PinThrottle.free; i++) {
+      await type(t, '0000');
+    }
+    expect(
+      find.text('Too many wrong PINs. Try again in 30 s.'),
+      findsOneWidget,
+    );
+    // The right PIN is not even checked during the wait.
+    await type(t, '2468');
+    expect(cover, findsOneWidget);
+    expect(real, 0);
+    clock = clock.add(const Duration(seconds: 31));
+    await type(t, '2468');
+    expect(cover, findsNothing);
+    expect(real, 1);
+    await finish(t);
+  });
+
+  testWidgets('locked, the app behind the cover cannot take focus', (t) async {
+    await openLocked(t);
+    ExcludeFocus guard() => t.widget(
+      find
+          .ancestor(
+            of: find.text('secret'),
+            matching: find.byType(ExcludeFocus),
+          )
+          .first,
+    );
+    expect(guard().excluding, isTrue);
+    await type(t, '2468');
+    expect(guard().excluding, isFalse);
     await finish(t);
   });
 

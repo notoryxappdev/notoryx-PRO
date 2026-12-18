@@ -1639,5 +1639,7 @@
   "duressText": "Mensagem (vazio envia um SOS com a sua posição)",
   "duressRemove": "Remover PIN de coação",
   "duressSaved": "Salvo",
-  "duressSave": "Salvar"
+  "duressSave": "Salvar",
+  "lockPinWait": "Demasiados PIN errados. Tente novamente dentro de {seconds} s.",
+  "lockPinTryAnother": "Escolha outro PIN."
 }

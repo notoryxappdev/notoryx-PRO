@@ -1639,5 +1639,7 @@
   "duressText": "Nachricht (leer sendet ein SOS mit deiner Position)",
   "duressRemove": "Zwangs-PIN entfernen",
   "duressSaved": "Gespeichert",
-  "duressSave": "Speichern"
+  "duressSave": "Speichern",
+  "lockPinWait": "Zu viele falsche PINs. Versuche es in {seconds} s erneut.",
+  "lockPinTryAnother": "Wähle eine andere PIN."
 }

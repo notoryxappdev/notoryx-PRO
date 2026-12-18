@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notoryx_pro/app/app_controller.dart';
 import 'package:notoryx_pro/app/app_lock.dart';
+import 'package:notoryx_pro/app/radio_connection.dart';
 import 'package:notoryx_pro/app/radio_target.dart';
 import 'package:notoryx_pro/demo/demo_radio.dart';
 import 'package:notoryx_pro/mesh/check_in.dart';
@@ -179,6 +180,135 @@ void main() {
         (await store.messages(dm)).where((m) => !m.message.outgoing),
         isNotEmpty,
       );
+    }, timeout: const Timeout(Duration(seconds: 40)));
+
+    test('$mesh demo: nothing a hidden beacon sends is ever stored, not even '
+        'while it transmits', () async {
+      final ch = ChannelConversation(dm.radioId, 0);
+      // Everything the home list and an open conversation would show.
+      final seen = <String>[];
+      final subs = [
+        store.watchRecentMessages().listen(
+          (l) => seen.addAll(
+            l.where((m) => m.message.outgoing).map((m) => m.message.text),
+          ),
+        ),
+        store
+            .watchMessages(ch)
+            .listen(
+              (l) => seen.addAll(
+                l.where((m) => m.message.outgoing).map((m) => m.message.text),
+              ),
+            ),
+        store.watchConversations().listen(
+          (l) => seen.addAll(
+            l
+                .where((c) => c.conversation == ch)
+                .map((c) => c.last.message.text)
+                .where((t) => t.contains('B01')),
+          ),
+        ),
+      ];
+      await DuressSettings(conversation: ch).save(store);
+      await app.triggerDuress();
+      expect(app.beacon.value!.sent, 1);
+      await Future<void>.delayed(const Duration(seconds: 1));
+      for (final s in subs) {
+        await s.cancel();
+      }
+      expect(seen, isEmpty);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('$mesh demo: a message the radio refuses is reported as failed, and '
+        'an unsaved one leaves nothing behind', () async {
+      final c = app.connections.single;
+      final ch = ChannelConversation(dm.radioId, 0);
+      final tooLong = 'x' * 600;
+      await expectLater(
+        c.sendTextChecked(ch, tooLong),
+        throwsA(isA<SendFailed>()),
+      );
+      final kept = (await store.messages(
+        ch,
+      )).where((m) => m.message.outgoing).single;
+      expect(kept.message.delivery, isA<Failed>());
+      await expectLater(c.sendUnsaved(ch, tooLong), throwsA(anything));
+      expect(
+        (await store.messages(ch)).where((m) => m.message.outgoing),
+        hasLength(1),
+      );
+    });
+
+    test('$mesh demo: a duress message that could not go out is saved, '
+        'survives a restart and is sent when the radio is back', () async {
+      await DuressSettings(
+        action: DuressAction.message,
+        conversation: dm,
+      ).save(store);
+      await app.disconnectAll();
+      await app.triggerDuress();
+      final saved = (await store.preference(AppController.duressPendingPref))!;
+      expect(saved, contains(dm.key));
+      // A second duress unlock doesn't replace what is waiting.
+      await app.triggerDuress();
+      expect(await store.preference(AppController.duressPendingPref), saved);
+      // The app is killed and opened again.
+      await app.shutdown();
+      app = await open();
+      await app.restoreBeacon();
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(await store.preference(AppController.duressPendingPref), '');
+      expect(
+        (await store.messages(dm)).where((m) => m.message.outgoing),
+        isEmpty,
+      );
+      // The demo contact answered it, so it did go out, once.
+      await Future<void>.delayed(wait);
+      expect(
+        (await store.messages(dm)).where((m) => !m.message.outgoing),
+        hasLength(1),
+      );
+    }, timeout: const Timeout(Duration(seconds: 40)));
+
+    test(
+      '$mesh demo: a duress message the radio refuses stays saved',
+      () async {
+        await DuressSettings(
+          action: DuressAction.message,
+          conversation: dm,
+          text: 'x' * 600,
+        ).save(store);
+        await app.triggerDuress();
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(
+          await store.preference(AppController.duressPendingPref),
+          contains(dm.key),
+        );
+      },
+    );
+
+    test('$mesh demo: a hidden beacon comes back in view after a restart once '
+        'the lock is off or the duress PIN is gone', () async {
+      final ch = ChannelConversation(dm.radioId, 0);
+      await const LockSettings(on: true).save(store);
+      await (await (await AppPins.create(
+        '2468',
+        iterations: 10,
+      )).withDuress('1357')).save(store);
+      await DuressSettings(conversation: ch).save(store);
+      await app.triggerDuress();
+      expect(app.decoy, isTrue);
+      await app.shutdown();
+      app = await open();
+      await app.restoreBeacon();
+      // Lock on and a duress PIN set: still hidden.
+      expect(app.beacon.value!.hidden, isTrue);
+      expect(app.shownBeacon, isNull);
+      await app.shutdown();
+      await const LockSettings().save(store);
+      app = await open();
+      await app.restoreBeacon();
+      expect(app.shownBeacon, isNotNull);
     }, timeout: const Timeout(Duration(seconds: 40)));
 
     test('$mesh demo: with no target the duress PIN does nothing', () async {

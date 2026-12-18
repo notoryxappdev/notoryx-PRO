@@ -1639,5 +1639,7 @@
   "duressText": "Wiadomość (puste wysyła SOS z Twoją pozycją)",
   "duressRemove": "Usuń PIN pod przymusem",
   "duressSaved": "Zapisano",
-  "duressSave": "Zapisz"
+  "duressSave": "Zapisz",
+  "lockPinWait": "Zbyt wiele błędnych kodów PIN. Spróbuj ponownie za {seconds} s.",
+  "lockPinTryAnother": "Wybierz inny kod PIN."
 }

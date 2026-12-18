@@ -4014,5 +4014,14 @@
   "duressText": "Message (empty sends an SOS with your position)",
   "duressRemove": "Remove duress PIN",
   "duressSaved": "Saved",
-  "duressSave": "Save"
+  "duressSave": "Save",
+  "lockPinWait": "Too many wrong PINs. Try again in {seconds} s.",
+  "@lockPinWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockPinTryAnother": "Choose a different PIN."
 }

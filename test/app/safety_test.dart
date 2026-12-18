@@ -297,4 +297,31 @@ void main() {
     expect(b.answers[hut], isNull);
     b.dispose();
   });
+
+  test('alerts already shown are not repeated after a restart', () async {
+    final a = service();
+    await a.start();
+    await a.addMember(hut);
+    await a.setReminder(30);
+    await a.setOverdue(60);
+    await a.startTrip();
+    now = now.add(const Duration(minutes: 61));
+    await a.tick();
+    expect(notifier.shown, hasLength(2));
+    expect(notifier.shown.first.$1, 'check in');
+    a.dispose();
+
+    final b = service();
+    await b.start();
+    await b.tick();
+    await b.tick();
+    expect(notifier.shown, hasLength(2), reason: 'no second round');
+    expect(b.overdue, [hut], reason: 'still listed as overdue');
+    // Hearing from them and going quiet again alerts again.
+    await hear(hut, 'all good');
+    now = now.add(const Duration(minutes: 61));
+    await b.tick();
+    expect(notifier.shown, hasLength(3));
+    b.dispose();
+  });
 }

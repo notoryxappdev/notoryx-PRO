@@ -1639,5 +1639,7 @@
   "duressText": "メッセージ（空欄なら位置付きの SOS を送信）",
   "duressRemove": "強要時 PIN を削除",
   "duressSaved": "保存しました",
-  "duressSave": "保存"
+  "duressSave": "保存",
+  "lockPinWait": "PINの間違いが多すぎます。{seconds}秒後にもう一度お試しください。",
+  "lockPinTryAnother": "別のPINを選んでください。"
 }

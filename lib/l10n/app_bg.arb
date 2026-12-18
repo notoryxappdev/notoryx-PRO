@@ -1639,5 +1639,7 @@
   "duressText": "Съобщение (празно изпраща SOS с вашата позиция)",
   "duressRemove": "Премахни PIN под принуда",
   "duressSaved": "Запазено",
-  "duressSave": "Запази"
+  "duressSave": "Запази",
+  "lockPinWait": "Твърде много грешни ПИН кодове. Опитайте отново след {seconds} с.",
+  "lockPinTryAnother": "Изберете друг ПИН."
 }

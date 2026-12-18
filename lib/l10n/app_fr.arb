@@ -1639,5 +1639,7 @@
   "duressText": "Message (vide : envoie un SOS avec votre position)",
   "duressRemove": "Supprimer le code PIN de contrainte",
   "duressSaved": "Enregistré",
-  "duressSave": "Enregistrer"
+  "duressSave": "Enregistrer",
+  "lockPinWait": "Trop de codes incorrects. Réessayez dans {seconds} s.",
+  "lockPinTryAnother": "Choisissez un autre code."
 }

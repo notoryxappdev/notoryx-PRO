@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -340,16 +341,102 @@ class AppController extends ChangeNotifier {
   static const beaconPref = 'beacon';
 
   bool _watchingRadios = false;
+
+  /// Preference the duress PIN's unsent message waits under.
+  static const duressPendingPref = 'duress.pending';
+
   (Conversation, String)? _duressMessage;
+  bool _duressSending = false;
+  Timer? _duressRetry;
+
+  /// Whether the app was last unlocked with the duress PIN. Lock settings
+  /// then treat that PIN as the person's own and show nothing about a
+  /// duress PIN, so they can't be used to tell which PIN was given.
+  bool get decoy => _decoy;
+  bool _decoy = false;
 
   Future<void> _quietSend(Conversation c, String text, bool hidden) async {
     final radio = connectionForRadio(c.radioId);
     if (radio == null || radio.status.phase != SupervisorPhase.connected) {
       throw StateError('Radio not connected');
     }
-    final id = await radio.sendText(c, text);
-    // Nothing a duress PIN sends may show up in the conversation.
-    if (hidden) await store.deleteMessage(id);
+    // Nothing a duress PIN sends may show up on this phone, not even for
+    // the moment it takes to transmit, so it is never written to messages.
+    if (hidden) {
+      await radio.sendUnsaved(c, text);
+    } else {
+      await radio.sendTextChecked(c, text);
+    }
+  }
+
+  /// Sends for the Safety screen; false when the radio didn't take it.
+  Future<bool> _sendChecked(Conversation c, String text) async {
+    final radio = connectionForRadio(c.radioId);
+    if (radio == null || radio.status.phase != SupervisorPhase.connected) {
+      return false;
+    }
+    try {
+      await radio.sendTextChecked(c, text);
+      return true;
+    } on SendFailed catch (e) {
+      debugPrint('safety send: $e');
+      return false;
+    }
+  }
+
+  /// What this radio is called, for spotting an acknowledgement meant
+  /// for us on a busy channel.
+  List<String> _myNames(Conversation c) {
+    final radio = connectionForRadio(c.radioId)?.radio;
+    return [if (radio != null) radio.name, if (radio != null) radio.self.short];
+  }
+
+  Future<void> _setDuressMessage((Conversation, String)? m) async {
+    _duressMessage = m;
+    await store.setPreference(
+      duressPendingPref,
+      m == null ? '' : jsonEncode({'c': m.$1.key, 'text': m.$2}),
+    );
+  }
+
+  Future<void> _loadDuressMessage() async {
+    if (_duressMessage != null) return;
+    try {
+      final j = jsonDecode(await store.preference(duressPendingPref) ?? '');
+      if (j is! Map<String, Object?>) return;
+      final key = j['c'];
+      final text = j['text'];
+      final c = key is String ? Conversation.tryParse(key) : null;
+      if (c == null || text is! String || text.isEmpty) return;
+      _duressMessage = (c, text);
+      _watchRadios();
+      _sendDuressMessage();
+    } on FormatException {
+      return;
+    }
+  }
+
+  /// Sends the waiting duress message if its radio is connected. It stays
+  /// saved until the radio has taken it, and is tried again every minute.
+  void _sendDuressMessage() {
+    final waiting = _duressMessage;
+    if (waiting == null || _duressSending) return;
+    final (c, text) = waiting;
+    final radio = connectionForRadio(c.radioId);
+    if (radio?.status.phase != SupervisorPhase.connected) return;
+    _duressSending = true;
+    _duressRetry?.cancel();
+    unawaited(() async {
+      try {
+        await _quietSend(c, text, true);
+        if (identical(_duressMessage, waiting)) await _setDuressMessage(null);
+      } on Object catch (e) {
+        debugPrint('duress: $e');
+        _duressRetry = Timer(const Duration(minutes: 1), _sendDuressMessage);
+      } finally {
+        _duressSending = false;
+      }
+    }());
   }
 
   Future<RadioStatus?> _radioStatus(Conversation c) async {
@@ -384,17 +471,7 @@ class AppController extends ChangeNotifier {
         unawaited(b.retryNow());
       }
     }
-    if (_duressMessage case (final c, final text)?) {
-      final radio = connectionForRadio(c.radioId);
-      if (radio?.status.phase == SupervisorPhase.connected) {
-        _duressMessage = null;
-        unawaited(
-          _quietSend(c, text, true).catchError((Object e) {
-            debugPrint('duress: $e');
-          }),
-        );
-      }
-    }
+    _sendDuressMessage();
   }
 
   void _watchRadios() {
@@ -489,6 +566,7 @@ class AppController extends ChangeNotifier {
       position: () async => (await _radioStatus(conversation))?.position,
       nameOf: _senderName,
       save: _saveBeacon,
+      myNames: () => _myNames(conversation),
     );
     _adoptBeacon(b);
     await b.start();
@@ -497,6 +575,7 @@ class AppController extends ChangeNotifier {
   /// Brings back the beacon that was running when the app last closed.
   /// It sends again as soon as its radio is connected.
   Future<void> restoreBeacon() async {
+    await _loadDuressMessage();
     if (beacon.value != null) return;
     DistressBeacon? b;
     b = DistressBeacon.restore(
@@ -506,14 +585,24 @@ class AppController extends ChangeNotifier {
       position: () async => (await _radioStatus(b!.conversation))?.position,
       nameOf: _senderName,
       save: _saveBeacon,
+      myNames: () => _myNames(b!.conversation),
     );
     if (b == null || beacon.value != null) return;
+    // With the lock off or no duress PIN left, the real PIN can never be
+    // typed to bring a hidden beacon back, so it is shown.
+    if (b.hidden &&
+        (!(await LockSettings.load(store)).on ||
+            (await AppPins.load(store))?.duress == null)) {
+      b.hidden = false;
+    }
+    if (beacon.value != null) return;
     _adoptBeacon(b);
     await b.resume();
   }
 
   /// Runs what the duress PIN is set to do, showing nothing.
   Future<void> triggerDuress() async {
+    _decoy = true;
     final d = await DuressSettings.load(store);
     final c = d.conversation;
     if (c == null) return;
@@ -531,25 +620,28 @@ class AppController extends ChangeNotifier {
                 position: status?.position,
                 battery: status?.battery,
               );
-        try {
-          await _quietSend(c, text, true);
-        } on Object catch (e) {
-          // Goes out when the radio is back; see [_radiosChanged].
-          debugPrint('duress: $e');
-          _duressMessage = (c, text);
-          _watchRadios();
-        }
+        // One message waits at a time: an older one that has not gone
+        // out yet is kept rather than replaced.
+        if (_duressMessage != null) return;
+        // Saved before sending, so it survives the app being killed, and
+        // sent as soon as the radio takes it; see [_sendDuressMessage].
+        await _setDuressMessage((c, text));
+        _watchRadios();
+        _sendDuressMessage();
     }
   }
 
   /// Shows a beacon the duress PIN started, once the person's own PIN has
   /// been typed, so they can stop it.
-  void revealBeacon() => beacon.value?.reveal();
+  void revealBeacon() {
+    _decoy = false;
+    beacon.value?.reveal();
+  }
 
   /// Trip contacts, one tap check-ins and overdue alerts.
   late final safety = SafetyService(
     store: store,
-    send: _sendScheduled,
+    send: _sendChecked,
     status: _radioStatus,
     notifier: alerts?.notifier,
   );
@@ -614,6 +706,7 @@ class AppController extends ChangeNotifier {
     await coverage.setMapping(false);
     // Not stopped: a running beacon carries on the next time the app opens.
     beacon.value?.pause();
+    _duressRetry?.cancel();
     safety.stop();
     await alerts?.dispose();
     await feeds.stopAll();
@@ -638,6 +731,7 @@ class AppController extends ChangeNotifier {
     coverage.dispose();
     networkStats.dispose();
     follow.dispose();
+    _duressRetry?.cancel();
     safety.dispose();
     telemetryAlerts.dispose();
     hopNaming.dispose();

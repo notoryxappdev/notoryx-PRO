@@ -1639,5 +1639,7 @@
   "duressText": "Správa (prázdne pošle SOS s vašou polohou)",
   "duressRemove": "Odstrániť PIN pod nátlakom",
   "duressSaved": "Uložené",
-  "duressSave": "Uložiť"
+  "duressSave": "Uložiť",
+  "lockPinWait": "Príliš veľa nesprávnych PIN kódov. Skúste to znova o {seconds} s.",
+  "lockPinTryAnother": "Zvoľte iný PIN."
 }
