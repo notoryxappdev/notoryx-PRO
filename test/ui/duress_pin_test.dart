@@ -224,6 +224,8 @@ void main() {
       findsOneWidget,
     );
     await t.enterText(find.byKey(const Key('duress-pin')), '4444');
+    await t.ensureVisible(find.byKey(const Key('duress-save')));
+    await t.pump();
     await t.tap(find.byKey(const Key('duress-save')));
     await settle(t);
     expect(find.text('Saved'), findsOneWidget);
@@ -238,10 +240,12 @@ void main() {
     await askPin(t, 'pin-duress', '2468');
     expect(find.byType(DuressScreen), findsOneWidget);
     expect(app.decoy, isFalse);
-    expect(find.byKey(const Key('duress-remove')), findsOneWidget);
     final note = t.widget<Text>(find.byKey(const Key('duress-reveal-note')));
     expect(note.data, contains('Only typing your own PIN shows it'));
     expect(note.data, contains('fingerprint, face or phone unlock'));
+    await t.drag(find.byType(ListView).last, const Offset(0, -800));
+    await t.pump();
+    expect(find.byKey(const Key('duress-remove')), findsOneWidget);
     await finish(t);
   });
 
@@ -380,6 +384,11 @@ void main() {
     expect(await t.runAsync(() => pins.check('5555')), PinMatch.duress);
     expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
     expect(app.shownBeacon, isNull);
+    // It may have been the owner, not knowing their PIN was kept: the new
+    // PIN raises no alarm. And it counted as one wrong guess at the real
+    // PIN.
+    expect(pins.quiet, isTrue);
+    expect((await t.runAsync(() => PinThrottle.load(store)))!.fails, 1);
 
     // Again, and this time the owner sets their own PIN back.
     await askPin(t, 'pin-remove', '5555');
@@ -396,16 +405,63 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('with the duress PIN, "Change PIN" refuses my own PIN like any '
-      'PIN in use', (t) async {
+  testWidgets('with the duress PIN, "Change PIN" takes my own PIN like any '
+      'other: nothing is refused, nothing is saved', (t) async {
     await openSettings(t, duressPin: '1357');
+    final before = (await stored(t)).encode();
     await askPin(t, 'pin-set', '1357');
     await newPin(t, '2468');
-    expect(find.text('Choose a different PIN.'), findsOneWidget);
+    // Exactly what a change to any other PIN shows: the dialog closes and
+    // nothing is said.
+    expect(find.byKey(const Key('pin-new')), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Choose a different PIN.'), findsNothing);
     final pins = await stored(t);
+    expect(pins.encode(), before);
     expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
     expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
     expect(app.decoy, isTrue);
+    expect((await t.runAsync(() => PinThrottle.load(store)))!.fails, 0);
+
+    // The same with a PIN that is nobody's.
+    await askPin(t, 'pin-set', '1357');
+    await newPin(t, '7777');
+    expect(find.byKey(const Key('pin-new')), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    await finish(t);
+  });
+
+  testWidgets('with the duress PIN, every new PIN counts as a guess at my '
+      'own, so guessing it there hits the same wait as the lock screen', (
+    t,
+  ) async {
+    await openSettings(t, duressPin: '1357');
+    var current = '1357';
+    for (var i = 0; i < PinThrottle.free; i++) {
+      await askPin(t, 'pin-set', current);
+      current = '700$i';
+      await newPin(t, current);
+      final pins = await stored(t);
+      expect(await t.runAsync(() => pins.check(current)), PinMatch.duress);
+      expect(pins.quiet, isFalse, reason: 'this one still raises the alarm');
+      expect((await t.runAsync(() => PinThrottle.load(store)))!.fails, i + 1);
+    }
+    // Now there is a wait, and no PIN gets as far as the new PIN dialog.
+    await askPin(t, 'pin-set', current);
+    expect(find.textContaining('Too many wrong PINs'), findsOneWidget);
+    expect(find.byKey(const Key('pin-new')), findsNothing);
+    final pins = await stored(t);
+    expect(await t.runAsync(() => pins.check('2468')), PinMatch.real);
+    await finish(t);
+  });
+
+  testWidgets('the note says how to get a removed PIN back', (t) async {
+    await openSettings(t, duressPin: '1357');
+    await askPin(t, 'pin-duress', '2468');
+    expect(
+      find.textContaining('choose Set PIN and enter your own PIN'),
+      findsOneWidget,
+    );
     await finish(t);
   });
 
@@ -475,14 +531,20 @@ void main() {
     );
     await settle(t);
     await t.enterText(find.byKey(const Key('duress-pin')), '2468');
+    await t.ensureVisible(find.byKey(const Key('duress-save')));
+    await t.pump();
     await t.tap(find.byKey(const Key('duress-save')));
     await settle(t);
     expect(find.text('Must be different from your own PIN.'), findsOneWidget);
     await t.enterText(find.byKey(const Key('duress-pin')), '1357');
+    await t.ensureVisible(find.byKey(const Key('duress-save')));
+    await t.pump();
     await t.tap(find.byKey(const Key('duress-save')));
     await settle(t);
     final pins = (await t.runAsync(() => AppPins.load(store)))!;
     expect(await t.runAsync(() => pins.check('1357')), PinMatch.duress);
+    await t.drag(find.byType(ListView).last, const Offset(0, -800));
+    await t.pump();
     expect(find.byKey(const Key('duress-remove')), findsOneWidget);
     await finish(t);
   });

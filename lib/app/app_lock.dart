@@ -112,6 +112,7 @@ class AppPins {
     required this.real,
     this.duress,
     this.iterations = defaultIterations,
+    this.quiet = false,
   });
 
   static const prefName = 'lock.pins';
@@ -127,6 +128,15 @@ class AppPins {
   final String real;
   final String? duress;
   final int iterations;
+
+  /// Whether the duress PIN opens the app without raising the alarm.
+  ///
+  /// Set when a new PIN took the duress PIN's place after the PINs had been
+  /// set aside (see [setAside]). Whoever set it may be the person the app
+  /// belongs to, not knowing their own PIN was kept: an alarm on every
+  /// unlock, hidden from them, would cry wolf to their contacts. Setting a
+  /// duress PIN on the duress screen clears it.
+  final bool quiet;
 
   /// Whether [pin] can be used: 4 to 8 digits.
   static bool valid(String pin) =>
@@ -174,19 +184,27 @@ class AppPins {
   }
 
   /// These PINs with the duress PIN set to [pin], or removed when null.
-  Future<AppPins> withDuress(String? pin) async => AppPins(
-    salt: salt,
-    real: real,
-    duress: pin == null ? null : await _hash(pin, salt, iterations),
-    iterations: iterations,
-  );
+  Future<AppPins> withDuress(String? pin, {bool quiet = false}) async =>
+      AppPins(
+        salt: salt,
+        real: real,
+        duress: pin == null ? null : await _hash(pin, salt, iterations),
+        iterations: iterations,
+        quiet: pin != null && quiet,
+      );
 
   /// These PINs with the person's own PIN changed to [pin], keeping the
   /// duress PIN. Null when [pin] is the duress PIN: the two must differ.
   Future<AppPins?> withReal(String pin) async {
     final h = await _hash(pin, salt, iterations);
     if (h == duress) return null;
-    return AppPins(salt: salt, real: h, duress: duress, iterations: iterations);
+    return AppPins(
+      salt: salt,
+      real: h,
+      duress: duress,
+      iterations: iterations,
+      quiet: quiet,
+    );
   }
 
   /// What [pin] is.
@@ -203,6 +221,7 @@ class AppPins {
     'real': real,
     'duress': ?duress,
     'n': iterations,
+    if (quiet) 'q': true,
   });
 
   static AppPins? decode(String? saved) {
@@ -220,6 +239,7 @@ class AppPins {
         real: real,
         duress: duress is String ? duress : null,
         iterations: n,
+        quiet: duress is String && j['q'] == true,
       );
     } on FormatException {
       return null;
@@ -265,7 +285,8 @@ class AppPins {
 /// the app doesn't reset it.
 ///
 /// A right PIN does not clear the count; only [forget] without a wrong PIN
-/// does. That way the duress PIN can't be used to win unlimited guesses at
+/// does. With the count kept for a day, guessing settles at one PIN every
+/// 15 minutes: about a hundred a day. That way the duress PIN can't be used to win unlimited guesses at
 /// the real one, and nothing differs between the two PINs.
 @immutable
 class PinThrottle {
@@ -279,7 +300,11 @@ class PinThrottle {
   static const longest = Duration(minutes: 15);
 
   /// The count starts again after this long without a wrong PIN.
-  static const forget = Duration(minutes: 15);
+  ///
+  /// Much longer than [longest]: were the two the same, the count would
+  /// start again right after the longest wait and every wait would buy
+  /// five free guesses.
+  static const forget = Duration(hours: 24);
 
   /// Wrong PINs counted.
   final int fails;
@@ -315,8 +340,11 @@ class PinThrottle {
 
   /// This count at [now], started over if it is old enough to [forget].
   PinThrottle at(DateTime now) {
-    final l = last;
-    if (fails == 0 || l == null) return this;
+    if (fails == 0) return this;
+    // Counts saved before [last] existed carry only [until]; with neither
+    // there is nothing to measure from, and the count starts again.
+    final l = last ?? until;
+    if (l == null) return const PinThrottle();
     // A last time in the future means the clock moved back: keep counting.
     if (now.isBefore(l) || now.difference(l) < forget) return this;
     return const PinThrottle();

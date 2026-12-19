@@ -569,6 +569,7 @@ class AppController extends ChangeNotifier {
       nameOf: _senderName,
       save: _saveBeacon,
       myNames: () => _myNames(conversation),
+      connectedAt: () => connectionForRadio(conversation.radioId)?.connectedAt,
     );
     _adoptBeacon(b);
     await b.start();
@@ -588,6 +589,8 @@ class AppController extends ChangeNotifier {
       nameOf: _senderName,
       save: _saveBeacon,
       myNames: () => _myNames(b!.conversation),
+      connectedAt: () =>
+          connectionForRadio(b!.conversation.radioId)?.connectedAt,
     );
     if (b == null || beacon.value != null) return;
     if (beacon.value != null) return;
@@ -596,8 +599,12 @@ class AppController extends ChangeNotifier {
   }
 
   /// Runs what the duress PIN is set to do, showing nothing.
+  ///
+  /// Nothing is sent when the duress PIN is a "quiet" one (see
+  /// [AppPins.quiet]); the session is still a decoy one.
   Future<void> triggerDuress() async {
     _decoy = true;
+    if ((await AppPins.load(store))?.quiet ?? false) return;
     final d = await DuressSettings.load(store);
     final c = d.conversation;
     if (c == null) return;

@@ -1642,6 +1642,6 @@
   "duressSave": "Zapisz",
   "lockPinWait": "Zbyt wiele błędnych kodów PIN. Spróbuj ponownie za {seconds} s.",
   "lockPinTryAnother": "Wybierz inny kod PIN.",
-  "duressRevealNote": "Sygnał uruchomiony kodem PIN pod przymusem pozostaje ukryty. Pokazuje go tylko wpisanie własnego kodu PIN, aby można go było zatrzymać. Odcisk palca, twarz ani odblokowanie telefonu go nie pokażą.",
+  "duressRevealNote": "Sygnał uruchomiony kodem PIN pod przymusem pozostaje ukryty. Pokazuje go tylko wpisanie własnego kodu PIN, aby można go było zatrzymać. Odcisk palca, twarz ani odblokowanie telefonu go nie pokażą. Jeśli kod PIN usunięto podczas używania kodu PIN pod przymusem, własny kod PIN zostaje zachowany: wybierz Ustaw PIN i wpisz własny kod PIN, aby zobaczyć sygnał. Inny kod PIN go nie pokaże.",
   "lockPinWaitMinutes": "Zbyt wiele błędnych kodów PIN. Spróbuj ponownie za {minutes} min."
 }

@@ -193,10 +193,15 @@ abstract class RadioConnection extends ChangeNotifier {
   @protected
   Future<void> setUp();
 
+  /// When the radio last finished connecting. Messages it was holding
+  /// come in right after this.
+  DateTime? connectedAt;
+
   @protected
   Future<void> setRadio(Radio radio) async {
     _radio = radio;
-    await store.upsertRadio(radio, connectedAt: DateTime.now());
+    connectedAt = DateTime.now();
+    await store.upsertRadio(radio, connectedAt: connectedAt);
     notifyListeners();
   }
 

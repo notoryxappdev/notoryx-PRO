@@ -496,27 +496,38 @@ class _PinTiles extends StatelessWidget {
       // were only set aside. Typing the person's own PIN again puts
       // everything back and shows a hidden beacon. Any other PIN takes the
       // duress PIN's place, and the person's own PIN still works.
-      switch (await aside.check(pin)) {
+      //
+      // Whatever is typed, the screen shows the same thing. Each PIN that
+      // isn't one of the two counts as a wrong try, so this can't be used
+      // to guess the person's own PIN faster than the lock screen allows;
+      // during a wait nothing is checked at all.
+      final (match, _) = await PinThrottle.attempt(store, aside, pin);
+      switch (match) {
         case PinMatch.real:
           await aside.restore(store);
           app?.revealBeacon();
         case PinMatch.duress:
           await aside.restore(store);
         case PinMatch.none:
-          await (await aside.withDuress(pin)).restore(store);
+          // This may be the person the app belongs to, not knowing their
+          // PIN was kept. The new PIN opens a decoy session but raises no
+          // alarm, or every unlock of theirs would send one unseen.
+          await (await aside.withDuress(pin, quiet: true)).restore(store);
       }
       return;
     }
     if (_decoy) {
       // Whoever holds the duress PIN "changes the PIN": only the duress
-      // PIN changes, the person's own stays. Picking the person's own PIN
-      // is refused like any PIN already in use, or typing it afterwards
-      // would count as the real PIN and show a hidden beacon.
-      if (await pins.check(pin) == PinMatch.real) {
-        messenger.showSnackBar(SnackBar(content: Text(l.lockPinTryAnother)));
-        return;
+      // PIN changes, the person's own stays.
+      //
+      // Nothing is ever refused here. A phone with one PIN accepts any new
+      // PIN, so a refusal would prove there is a second PIN and name it.
+      // The person's own PIN is accepted and nothing is saved: it already
+      // works. Every other PIN counts as a wrong try (see above).
+      final (match, _) = await PinThrottle.attempt(store, pins, pin);
+      if (match == PinMatch.none) {
+        await (await pins.withDuress(pin)).save(store);
       }
-      await (await pins.withDuress(pin)).save(store);
       return;
     }
     // The duress PIN is kept. The two must differ, and the message says

@@ -31,9 +31,11 @@ class DistressBeacon extends ChangeNotifier {
     Future<String> Function(Message)? nameOf,
     Future<void> Function(String? saved)? save,
     List<String> Function()? myNames,
+    DateTime? Function()? connectedAt,
     DateTime Function()? now,
   }) : _send = send,
        _myNames = myNames,
+       _connectedAt = connectedAt,
        _position = position,
        _incoming = incoming,
        _nameOf = nameOf,
@@ -50,6 +52,7 @@ class DistressBeacon extends ChangeNotifier {
     Future<String> Function(Message)? nameOf,
     Future<void> Function(String? saved)? save,
     List<String> Function()? myNames,
+    DateTime? Function()? connectedAt,
     DateTime Function()? now,
   }) {
     if (saved == null || saved.isEmpty) return null;
@@ -87,6 +90,7 @@ class DistressBeacon extends ChangeNotifier {
         nameOf: nameOf,
         save: save,
         myNames: myNames,
+        connectedAt: connectedAt,
         now: now,
       )
       ..sent = sent is int ? sent : 0
@@ -126,6 +130,9 @@ class DistressBeacon extends ChangeNotifier {
   final Future<String> Function(Message)? _nameOf;
   final Future<void> Function(String? saved)? _save;
   final List<String> Function()? _myNames;
+
+  /// When this beacon's radio last connected, if known.
+  final DateTime? Function()? _connectedAt;
   final DateTime Function() _now;
 
   /// Other people's beacons heard on this channel, by sender, and when.
@@ -181,9 +188,24 @@ class DistressBeacon extends ChangeNotifier {
   /// answer to it.
   DateTime? _firstSent;
 
-  /// How far a sender's clock may be behind ours before its message is
-  /// taken for an old one.
+  /// A radio hands over the messages it was holding right after it
+  /// connects. For this long after a connection a message's own time
+  /// decides whether it is one of those.
+  static const backlogWindow = Duration(minutes: 2);
+
+  /// Within [backlogWindow], how far a sender's clock may be behind ours
+  /// before its message is taken for an old one.
   static const clockSkew = Duration(minutes: 5);
+
+  /// The same, when nothing says when the radio connected and every
+  /// message has to be judged by its own time. Wide, because that time
+  /// comes from the sender's clock (MeshCore) or our node's (Meshtastic),
+  /// and a clock that lags must not keep a real answer from counting.
+  static const looseClockSkew = Duration(hours: 1);
+
+  /// Messages that arrived while the very first beacon was being sent.
+  /// They are judged once it is known whether it went out.
+  final _held = <Message>[];
   bool _sending = false;
   Timer? _repeat;
   StreamSubscription<StoredMessage>? _sub;
@@ -322,14 +344,20 @@ class DistressBeacon extends ChangeNotifier {
   @visibleForTesting
   bool isAcknowledgement(Message m) {
     // Nothing has gone out yet, so nothing can be an answer to it.
-    final first = _firstSent;
+    var first = _firstSent;
     if (sent == 0 || first == null) return false;
-    // Old messages a radio hands over after reconnecting are not answers
-    // either: they were written, or reached us, before the first beacon.
-    if (m.receivedAt.isBefore(first) ||
-        m.sentAt.isBefore(first.subtract(clockSkew))) {
-      return false;
+    // The phone's clock was set back since: without this every answer
+    // would look older than the beacon until the clock caught up.
+    if (first.isAfter(_now())) {
+      first = _firstSent = _now();
+      unawaited(_persist());
     }
+    // What reached us before the first beacon is not an answer to it.
+    if (m.receivedAt.isBefore(first)) return false;
+    // Neither are old messages a radio hands over after reconnecting.
+    // They arrive now, so only the time they carry gives them away.
+    final skew = _backlogSkew(m);
+    if (skew != null && m.sentAt.isBefore(first.subtract(skew))) return false;
     final mecp = MecpMessage.tryParse(m.text);
     final code = mecp != null && mecp.codes.any(ackCodes.contains);
     if (conversation is DirectConversation) {
@@ -342,6 +370,18 @@ class DistressBeacon extends ChangeNotifier {
       (_, at) => now.difference(at) > otherBeaconWindow,
     );
     return _otherBeacons.isEmpty;
+  }
+
+  /// How far behind the first beacon [m]'s own time may lie, or null when
+  /// that time says nothing: the radio has been connected for a while, so
+  /// [m] has only just come in over the air, whatever its sender's clock
+  /// says.
+  Duration? _backlogSkew(Message m) {
+    final connected = _connectedAt?.call();
+    if (connected == null) return looseClockSkew;
+    return m.receivedAt.difference(connected) < backlogWindow
+        ? clockSkew
+        : null;
   }
 
   void _onMessage(StoredMessage s) {
@@ -359,6 +399,10 @@ class DistressBeacon extends ChangeNotifier {
         if (_otherBeacons.remove(_sender(m)) != null) unawaited(_persist());
         return;
       }
+    }
+    if (_sending && _firstSent == null) {
+      _held.add(m);
+      return;
     }
     if (!isAcknowledgement(m)) return;
     unawaited(_acknowledge(m));
@@ -385,9 +429,13 @@ class DistressBeacon extends ChangeNotifier {
     _sending = true;
     _repeat?.cancel();
     try {
-      await _send(textFor(await _position()));
+      final text = textFor(await _position());
+      // Taken before the send, not after: a quick answer can come in
+      // while the send is still finishing.
+      final started = _now();
+      await _send(text);
       sent++;
-      _firstSent ??= _now();
+      _firstSent ??= started;
       _lastFailed = false;
     } on Object catch (e) {
       failed++;
@@ -395,6 +443,16 @@ class DistressBeacon extends ChangeNotifier {
       debugPrint('beacon: $e');
     }
     _sending = false;
+    final held = List.of(_held);
+    _held.clear();
+    if (!_lastFailed) {
+      for (final m in held) {
+        if (_active && isAcknowledgement(m)) {
+          unawaited(_acknowledge(m));
+          break;
+        }
+      }
+    }
     _lastTry = _now();
     if (!_active) return;
     _repeat = Timer(gap, () => unawaited(_beacon()));

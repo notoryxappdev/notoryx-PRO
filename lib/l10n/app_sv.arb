@@ -1642,6 +1642,6 @@
   "duressSave": "Spara",
   "lockPinWait": "För många felaktiga PIN-koder. Försök igen om {seconds} s.",
   "lockPinTryAnother": "Välj en annan PIN-kod.",
-  "duressRevealNote": "En nödsändare som startats med tvångs-PIN förblir dold. Bara när du skriver din egen PIN-kod visas den så att du kan stoppa den. Fingeravtryck, ansikte eller telefonens upplåsning visar den inte.",
+  "duressRevealNote": "En nödsändare som startats med tvångs-PIN förblir dold. Bara när du skriver din egen PIN-kod visas den så att du kan stoppa den. Fingeravtryck, ansikte eller telefonens upplåsning visar den inte. Om PIN-koden togs bort medan tvångs-PIN användes finns din egen PIN-kod kvar: välj Ställ in PIN och skriv din egen PIN-kod för att se nödsändaren. En annan PIN-kod visar den inte.",
   "lockPinWaitMinutes": "För många felaktiga PIN-koder. Försök igen om {minutes} min."
 }

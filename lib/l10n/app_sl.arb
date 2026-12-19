@@ -1642,6 +1642,6 @@
   "duressSave": "Shrani",
   "lockPinWait": "Preveč napačnih kod PIN. Poskusite znova čez {seconds} s.",
   "lockPinTryAnother": "Izberite drugo kodo PIN.",
-  "duressRevealNote": "Svetilnik, sprožen s kodo PIN pod prisilo, ostane skrit. Prikaže ga samo vnos vaše lastne kode PIN, da ga lahko ustavite. Prstni odtis, obraz ali odklepanje telefona ga ne prikažejo.",
+  "duressRevealNote": "Svetilnik, sprožen s kodo PIN pod prisilo, ostane skrit. Prikaže ga samo vnos vaše lastne kode PIN, da ga lahko ustavite. Prstni odtis, obraz ali odklepanje telefona ga ne prikažejo. Če je bila koda PIN odstranjena med uporabo kode PIN pod prisilo, se vaša lastna koda PIN ohrani: izberite Nastavi PIN in vnesite lastno kodo PIN, da vidite svetilnik. Druga koda PIN ga ne prikaže.",
   "lockPinWaitMinutes": "Preveč napačnih kod PIN. Poskusite znova čez {minutes} min."
 }
