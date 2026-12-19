@@ -1642,6 +1642,6 @@
   "duressSave": "Salvar",
   "lockPinWait": "Demasiados PIN errados. Tente novamente dentro de {seconds} s.",
   "lockPinTryAnother": "Escolha outro PIN.",
-  "duressRevealNote": "Um sinal iniciado pelo PIN de coação permanece oculto. Só ao escrever o seu próprio PIN é que ele aparece, para que o possa parar. A impressão digital, o rosto ou o desbloqueio do telefone não o mostram.",
+  "duressRevealNote": "Um sinal iniciado pelo PIN de coação permanece oculto. Só ao escrever o seu próprio PIN é que ele aparece, para que o possa parar. A impressão digital, o rosto ou o desbloqueio do telefone não o mostram. Se o PIN foi removido enquanto o PIN de coação estava em uso, o seu próprio PIN é mantido: escolha Definir PIN e escreva o seu próprio PIN para ver o sinal. Um PIN diferente não o mostrará.",
   "lockPinWaitMinutes": "Demasiados PIN errados. Tente novamente dentro de {minutes} min."
 }

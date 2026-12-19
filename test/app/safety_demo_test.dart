@@ -326,6 +326,22 @@ void main() {
       expect(app.shownBeacon, isNotNull);
     }, timeout: const Timeout(Duration(seconds: 60)));
 
+    test('$mesh demo: a quiet duress PIN opens a decoy session and sends '
+        'nothing', () async {
+      final ch = ChannelConversation(dm.radioId, 0);
+      await DuressSettings(conversation: ch).save(store);
+      final pins = await AppPins.create('2468', iterations: 10);
+      await (await pins.withDuress('1357', quiet: true)).save(store);
+      await app.triggerDuress();
+      expect(app.decoy, isTrue);
+      expect(app.beacon.value, isNull);
+      // The same PIN set on the duress screen raises the alarm again.
+      await (await pins.withDuress('1357')).save(store);
+      await app.triggerDuress();
+      expect(app.beacon.value!.hidden, isTrue);
+      await app.beacon.value!.stop();
+    });
+
     test('$mesh demo: with no target the duress PIN does nothing', () async {
       await app.triggerDuress();
       expect(app.beacon.value, isNull);

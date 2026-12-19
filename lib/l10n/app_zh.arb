@@ -1642,6 +1642,6 @@
   "duressSave": "保存",
   "lockPinWait": "PIN 错误次数过多。请在 {seconds} 秒后重试。",
   "lockPinTryAnother": "请选择其他 PIN。",
-  "duressRevealNote": "由胁迫 PIN 启动的信标会保持隐藏。只有输入你自己的 PIN 才会显示它，以便你停止。指纹、面容或手机解锁都不会显示它。",
+  "duressRevealNote": "由胁迫 PIN 启动的信标会保持隐藏。只有输入你自己的 PIN 才会显示它，以便你停止。指纹、面容或手机解锁都不会显示它。如果在使用胁迫 PIN 期间移除了 PIN，你自己的 PIN 仍会保留：选择“设置 PIN”并输入你自己的 PIN 即可看到信标。其他 PIN 不会显示它。",
   "lockPinWaitMinutes": "PIN 错误次数过多。请在 {minutes} 分钟后重试。"
 }

@@ -1642,6 +1642,6 @@
   "duressSave": "저장",
   "lockPinWait": "PIN을 너무 많이 틀렸습니다. {seconds}초 후에 다시 시도하세요.",
   "lockPinTryAnother": "다른 PIN을 선택하세요.",
-  "duressRevealNote": "강요 상황 PIN으로 시작된 비콘은 숨겨진 상태로 유지됩니다. 본인 PIN을 입력해야만 표시되어 중지할 수 있습니다. 지문, 얼굴 또는 휴대전화 잠금 해제로는 표시되지 않습니다.",
+  "duressRevealNote": "강요 상황 PIN으로 시작된 비콘은 숨겨진 상태로 유지됩니다. 본인 PIN을 입력해야만 표시되어 중지할 수 있습니다. 지문, 얼굴 또는 휴대전화 잠금 해제로는 표시되지 않습니다. 강요 상황 PIN을 사용하는 동안 PIN이 제거되어도 본인 PIN은 보관됩니다. PIN 설정을 선택하고 본인 PIN을 입력하면 비콘이 표시됩니다. 다른 PIN으로는 표시되지 않습니다.",
   "lockPinWaitMinutes": "PIN을 너무 많이 틀렸습니다. {minutes}분 후에 다시 시도하세요."
 }

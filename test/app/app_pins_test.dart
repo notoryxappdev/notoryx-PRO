@@ -155,15 +155,46 @@ void main() {
       ));
     });
 
-    test('the count starts again after 15 minutes without a wrong '
-        'PIN', () async {
+    test('the count is kept for a day without a wrong PIN, not just for '
+        'the longest wait', () async {
       for (var i = 0; i < PinThrottle.free - 1; i++) {
         await attempt('0000');
       }
+      // Sixteen minutes on (or the clock moved that far): still counted.
       now = now.add(const Duration(minutes: 16));
+      expect(await attempt('0000'), (
+        PinMatch.none,
+        const Duration(seconds: 30),
+      ));
+      now = now.add(const Duration(hours: 23));
+      expect((await PinThrottle.load(store)).at(now).fails, PinThrottle.free);
+      now = now.add(const Duration(hours: 2));
       for (var i = 0; i < PinThrottle.free - 1; i++) {
         expect(await attempt('0000'), (PinMatch.none, Duration.zero));
       }
+    });
+
+    test('guessing as fast as the waits allow gets about a hundred tries a '
+        'day', () async {
+      final end = now.add(const Duration(hours: 24));
+      var tries = 0;
+      while (now.isBefore(end)) {
+        final (_, wait) = await attempt('0000');
+        tries++;
+        now = now.add(wait + const Duration(seconds: 1));
+      }
+      expect(tries, lessThan(110));
+      // The count never started over on the way.
+      expect((await PinThrottle.load(store)).fails, tries);
+    });
+
+    test('a count saved without the time of the last wrong PIN still '
+        'ends', () {
+      final until = DateTime(2026, 3, 1, 8);
+      final old = PinThrottle(fails: 7, until: until);
+      expect(old.at(until.add(const Duration(hours: 1))).fails, 7);
+      expect(old.at(until.add(const Duration(hours: 25))).fails, 0);
+      expect(const PinThrottle(fails: 3).at(until).fails, 0);
     });
 
     test('moving the clock back cannot lock the right PIN out for longer '
@@ -192,6 +223,20 @@ void main() {
       final t = PinThrottle(fails: 40, until: DateTime(2030));
       expect(t.left(DateTime(2026)), PinThrottle.longest);
     });
+  });
+
+  test('a quiet duress PIN is saved as one, and setting a duress PIN again '
+      'makes it loud', () async {
+    final pins = await AppPins.create('2468', iterations: 10);
+    final quiet = await pins.withDuress('1357', quiet: true);
+    expect(quiet.quiet, isTrue);
+    final back = AppPins.decode(quiet.encode())!;
+    expect(back.quiet, isTrue);
+    expect(await back.check('1357'), PinMatch.duress);
+    expect((await back.withReal('9999'))!.quiet, isTrue);
+    expect((await back.withDuress('1357')).quiet, isFalse);
+    expect((await back.withDuress(null)).quiet, isFalse);
+    expect(AppPins.decode(pins.encode())!.quiet, isFalse);
   });
 
   test('PINs set aside can be put back, and clearing removes them', () async {

@@ -27,7 +27,11 @@ void main() {
   late DateTime clock;
   late bool fail;
 
+  /// When the radio last connected; null when nothing says.
+  DateTime? connected;
+
   setUp(() {
+    connected = null;
     sent = [];
     rx = StreamController.broadcast();
     clock = DateTime(2026, 1, 1, 12);
@@ -44,6 +48,7 @@ void main() {
     incoming: rx.stream,
     maxBytes: 160,
     myNames: () => ['Ridge Walker', 'a1b2'],
+    connectedAt: () => connected,
     now: () => clock,
   );
 
@@ -190,6 +195,7 @@ void main() {
       final written = clock;
       clock = clock.add(const Duration(minutes: 10));
       fail = false;
+      connected = clock;
       await b.retryNow();
       expect(b.sent, 1);
       // The radio now hands over what it was holding. It arrives after
@@ -226,8 +232,11 @@ void main() {
         send: (x) async => sent.add(x),
         position: () async => null,
         incoming: rx.stream,
+        connectedAt: () => connected,
         now: () => clock,
       )!;
+      // The radio connects as the app opens.
+      connected = clock;
       await b.resume();
       await hear(
         t,
@@ -240,6 +249,126 @@ void main() {
       expect(b.acknowledged, isFalse, reason: 'could be for the other one');
       await hear(t, ch, 'MECP/2/B03', name: 'Lost One');
       await hear(t, ch, 'MECP/1/B02');
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: an answer from a radio whose clock is far behind '
+        'still stops it, once the radio has been connected a while', (t) async {
+      connected = clock.subtract(const Duration(hours: 1));
+      final b = beacon(dm);
+      await b.start();
+      clock = clock.add(const Duration(seconds: 40));
+      // The responder's clock (MeshCore), or our own node's (Meshtastic),
+      // is three hours slow.
+      await hear(
+        t,
+        dm,
+        'MECP/1/R01',
+        sentAt: clock.subtract(const Duration(hours: 3)),
+      );
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: right after a reconnect a slow clock is taken for '
+        'an old message; two minutes later it counts', (t) async {
+      connected = clock.subtract(const Duration(seconds: 20));
+      final b = beacon(dm);
+      await b.start();
+      clock = clock.add(const Duration(seconds: 30));
+      await hear(
+        t,
+        dm,
+        'on my way',
+        sentAt: clock.subtract(const Duration(minutes: 10)),
+      );
+      expect(b.acknowledged, isFalse);
+      clock = clock.add(DistressBeacon.backlogWindow);
+      await hear(
+        t,
+        dm,
+        'on my way',
+        sentAt: clock.subtract(const Duration(minutes: 10)),
+      );
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: with nothing known about the connection, a clock up '
+        'to an hour slow still counts', (t) async {
+      final b = beacon(dm);
+      await b.start();
+      clock = clock.add(const Duration(seconds: 30));
+      await hear(
+        t,
+        dm,
+        'MECP/1/R01',
+        sentAt: clock.subtract(const Duration(hours: 2)),
+      );
+      expect(b.acknowledged, isFalse);
+      await hear(
+        t,
+        dm,
+        'MECP/1/R01',
+        sentAt: clock.subtract(const Duration(minutes: 30)),
+      );
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: an answer that comes in while the first beacon is '
+        'still being sent counts once it has gone out', (t) async {
+      final gate = Completer<void>();
+      final b = DistressBeacon(
+        conversation: dm,
+        send: (_) => gate.future,
+        position: () async => null,
+        incoming: rx.stream,
+        maxBytes: 160,
+        now: () => clock,
+      );
+      unawaited(b.start());
+      await t.pump();
+      clock = clock.add(const Duration(seconds: 1));
+      await hear(t, dm, 'MECP/1/R01');
+      expect(b.acknowledged, isFalse, reason: 'not known to be sent yet');
+      clock = clock.add(const Duration(seconds: 1));
+      gate.complete();
+      await t.pump();
+      await t.pump();
+      expect(b.acknowledged, isTrue);
+      await b.stop();
+    });
+
+    testWidgets('$mesh: an answer during a first send that fails does not '
+        'count', (t) async {
+      final gate = Completer<void>();
+      final b = DistressBeacon(
+        conversation: dm,
+        send: (_) => gate.future,
+        position: () async => null,
+        incoming: rx.stream,
+        maxBytes: 160,
+        now: () => clock,
+      );
+      unawaited(b.start());
+      await t.pump();
+      await hear(t, dm, 'MECP/1/R01');
+      gate.completeError(StateError('radio said no'));
+      await t.pump();
+      await t.pump();
+      expect((b.sent, b.acknowledged), (0, false));
+      await b.stop();
+    });
+
+    testWidgets('$mesh: the phone clock being set back does not make every '
+        'answer look older than the beacon', (t) async {
+      connected = clock.subtract(const Duration(hours: 1));
+      final b = beacon(dm);
+      await b.start();
+      clock = clock.subtract(const Duration(hours: 1));
+      await hear(t, dm, 'MECP/1/R01');
       expect(b.acknowledged, isTrue);
       await b.stop();
     });
